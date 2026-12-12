@@ -41,6 +41,7 @@ export default function HouseholdDashboard({
   onUpload,
   onVoice,
   onAccept,
+  onReject,
   onConfirm,
   onBasketDecision,
   busy,
@@ -54,6 +55,7 @@ export default function HouseholdDashboard({
   onUpload: () => void;
   onVoice: () => void;
   onAccept: (id: string) => void;
+  onReject: (id: string, reason: string) => void;
   onConfirm: (id: string, issue?: string) => void;
   onBasketDecision: (id: string, approve: boolean) => void;
   busy: boolean;
@@ -67,7 +69,7 @@ export default function HouseholdDashboard({
     }
     const updateClock = () => setQuoteClock(Date.now());
     updateClock();
-    const interval = window.setInterval(updateClock, 15_000);
+    const interval = window.setInterval(updateClock, 1_000);
     return () => window.clearInterval(interval);
   }, [quotes.length]);
 
@@ -148,12 +150,12 @@ export default function HouseholdDashboard({
         <div className="welcome-copy">
           <div className="welcome-sun">☼</div>
           <div>
-            <span className="welcome-kicker">WELCOME TO NAYA</span>
+            <span className="welcome-kicker">WELCOME TO GOSHOP</span>
             <h2>
               {greeting}, {householdName || "your household"}.
             </h2>
             <p>
-              Start with a shopping list. Naya helps organize it, and your
+              Start with a shopping list. GoShop helps organize it, and your
               trusted local vendors take it from there.
             </p>
             <button className="button button-welcome" onClick={openComposer}>
@@ -320,7 +322,7 @@ export default function HouseholdDashboard({
             <span className="eyebrow">YOUR REQUEST NETWORK</span>
             <h3>Active shoppers at a glance</h3>
             <p>
-              Naya-approved vendors who have responded to your open requests.
+              GoShop-approved vendors who have responded to your open requests.
             </p>
           </div>
           <span className="small-counter">
@@ -362,7 +364,7 @@ export default function HouseholdDashboard({
             <EmptyState
               icon={ShoppingBasket}
               title="Your first request starts here"
-              body="Add what you need in your own words. Naya will help organize it before it reaches a vendor."
+              body="Add what you need in your own words. GoShop will help organize it before it reaches a vendor."
               action="Create a request"
               onAction={openComposer}
             />
@@ -406,16 +408,16 @@ export default function HouseholdDashboard({
               <span className="insight-icon">
                 <Sparkles size={16} />
               </span>
-              <span>FROM NAYA AI</span>
+              <span>FROM GOSHOP AI</span>
               <span className="insight-live">READY</span>
             </div>
             <h3>Shopping, with a little more thought.</h3>
             <p>
-              Share a list or describe your budget. Naya helps organize the
+              Share a list or describe your budget. GoShop helps organize the
               request for your review before it reaches vendors.
             </p>
             <button onClick={openComposer}>
-              Ask Naya to help <ArrowRight size={14} />
+              Ask GoShop to help <ArrowRight size={14} />
             </button>
             <div className="insight-decoration">✳</div>
           </section>
@@ -448,7 +450,7 @@ export default function HouseholdDashboard({
             </div>
             <strong>No vendor quotes to compare yet</strong>
             <p>
-              Quotes will appear here as Naya-approved vendors respond to your
+              Quotes will appear here as GoShop-approved vendors respond to your
               open requests.
             </p>
           </div>
@@ -479,6 +481,7 @@ export default function HouseholdDashboard({
                       now={quoteClock}
                       busy={busy}
                       onAccept={onAccept}
+                      onReject={onReject}
                       key={quote.quote_id}
                     />
                   ))}
@@ -601,7 +604,7 @@ export default function HouseholdDashboard({
                           disabled={busy}
                           onClick={() => {
                             const issue = window.prompt(
-                              "Describe the delivery issue for Naya support",
+                              "Describe the delivery issue for GoShop support",
                             );
                             if (issue?.trim())
                               onConfirm(order.order_id, issue.trim());

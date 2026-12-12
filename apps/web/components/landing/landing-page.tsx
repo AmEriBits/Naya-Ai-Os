@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Check,
   Clock3,
+  CreditCard,
   Home,
   Leaf,
   ShieldCheck,
@@ -64,9 +65,10 @@ export default function LandingPage({
         onLogin={onLogin}
         onStart={onStart}
         startLabel={startLabel}
+        followSections
       />
       <main>
-        <section className="landing-hero">
+        <section className="landing-hero" data-nav-surface="#163b35">
           <div className="landing-hero-copy">
             <span className="landing-kicker">
               <span /> A calmer way to run a home
@@ -152,7 +154,7 @@ export default function LandingPage({
           <div className="landing-steps">
             <article>
               <span>01</span>
-              <h3>Tell Naya what you need</h3>
+              <h3>Tell GoShop what you need</h3>
               <p>
                 Type a list, upload a text list, or use your device’s voice
                 input.
@@ -173,15 +175,27 @@ export default function LandingPage({
                 are not connected in the pilot.
               </p>
             </article>
+            <article>
+              <span>04</span>
+              <h3>Flexible Payment</h3>
+              <p>
+                You can buy groceries with{" "}
+                <strong>
+                  GoShop Pay now, GoShop Flex / Pay Month End and GoShop Group
+                  buying
+                </strong>
+                .
+              </p>
+            </article>
           </div>
         </section>
-        <section className="landing-workflow">
+        <section className="landing-workflow" data-nav-surface="#123f34">
           <div className="landing-section-intro">
-            <span className="eyebrow">THE NAYA WORKFLOW</span>
+            <span className="eyebrow">THE GOSHOP WORKFLOW</span>
             <h2>A clear path to an informed choice.</h2>
             <p>
-              The pilot stops after quote acceptance. No payment is collected
-              and vendors do not begin fulfilment.
+              Quote acceptance opens the next decision: choose the purchase path
+              that fits your household or group.
             </p>
           </div>
           <div className="landing-workflow-grid">
@@ -213,13 +227,18 @@ export default function LandingPage({
               </p>
             </article>
             <article>
-              <span>04 / PILOT BOUNDARY</span>
-              <Clock3 size={20} />
-              <h3>Awaiting payment setup</h3>
+              <span>04 / PAY WITH EASY</span>
+              <CreditCard size={20} />
+              <h3>Pay with Easy</h3>
               <p>
-                The accepted quote remains awaiting_payment. Payment and
-                fulfilment are not available yet.
+                Choose the payment option that fits your household and
+                purchase.
               </p>
+              <ul className="workflow-payment-options">
+                <li>GoShop Pay now</li>
+                <li>GoShop Flex / Pay Month End</li>
+                <li>GoShop Group buying</li>
+              </ul>
             </article>
           </div>
         </section>
@@ -234,7 +253,7 @@ export default function LandingPage({
               No payment yet.
             </h2>
             <p>
-              Naya is preparing an invite-only grocery request-to-quote pilot.
+              GoShop is preparing an invite-only grocery request-to-quote pilot.
               Accepting a quote creates an awaiting_payment order record; no
               money is collected or held, and shopping does not start.
             </p>
@@ -297,7 +316,11 @@ export default function LandingPage({
             </footer>
           </article>
         </section>
-        <section className="landing-ai" id="naya-ai">
+        <section
+          className="landing-ai"
+          id="goshop-ai"
+          data-nav-surface="#163b35"
+        >
           <div className="landing-ai-copy">
             <span className="eyebrow">YOUR HOUSEHOLD CONCIERGE</span>
             <h2>AI that helps you organize. You make the call.</h2>
@@ -323,7 +346,7 @@ export default function LandingPage({
           </div>
           <div className="landing-ai-visual">
             <div className="ai-window-top">
-              <span /> <span /> <span /> <small>NAYA CONCIERGE</small>
+              <span /> <span /> <span /> <small>GOSHOP CONCIERGE</small>
             </div>
             <div className="ai-message user-message">
               Your request appears here after you start a list.
@@ -333,7 +356,7 @@ export default function LandingPage({
                 <Sparkles size={14} /> List assistant
               </span>
               <p>
-                Naya organizes the items you provide so you can review them
+                GoShop organizes the items you provide so you can review them
                 before sending a request to vendors.
               </p>
               <button disabled>
@@ -383,9 +406,9 @@ export default function LandingPage({
         </section>
         <LandingHouseholdStories />
         <LandingTestimonials />
-        <section className="landing-commitments">
+        <section className="landing-commitments" data-nav-surface="#12251d">
           <div>
-            <span className="eyebrow">WHAT NAYA IS BUILT TO PROTECT</span>
+            <span className="eyebrow">WHAT GOSHOP IS BUILT TO PROTECT</span>
             <h2>
               Clear choices.
               <br />
@@ -464,7 +487,7 @@ export default function LandingPage({
               </p>
             </details>
             <details>
-              <summary>Are other Naya capabilities available?</summary>
+              <summary>Are other GoShop capabilities available?</summary>
               <p>
                 The capability cards are product concepts, not services
                 available in this pilot.
@@ -473,13 +496,13 @@ export default function LandingPage({
             <details>
               <summary>How do I get help?</summary>
               <p>
-                Contact the Naya operator who invited you. No 24/7 support or
+                Contact the GoShop operator who invited you. No 24/7 support or
                 refund/replacement process is being promised for this pilot.
               </p>
             </details>
           </div>
         </section>
-        <section className="landing-final">
+        <section className="landing-final" data-nav-surface="#f3eee4">
           <h2>
             A clearer grocery request,
             <br />

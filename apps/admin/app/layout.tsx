@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Naya — Admin",
-  description: "Restricted Naya operations console.",
-  applicationName: "Naya Admin",
+  title: "GoShop — Admin",
+  description: "Restricted GoShop operations console.",
+  applicationName: "GoShop Admin",
 };
 
 export const viewport: Viewport = {

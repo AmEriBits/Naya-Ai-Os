@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, LoaderCircle, ShieldCheck } from "lucide-react";
 import useAcceptInvite from "@/app/hooks/useAcceptInvite";
+import GoShopBrand from "@/components/ui/goshop-brand";
 
 export default function AcceptInviteScreen() {
   const invite = useAcceptInvite();
@@ -11,11 +12,7 @@ export default function AcceptInviteScreen() {
     <div className="auth-screen">
       <div className="auth-side">
         <Link href="/" className="brand">
-          <span className="brand-mark">n</span>
-          <span>
-            naya<span className="brand-period">.</span>
-            <small>HOUSEHOLD OS</small>
-          </span>
+          <GoShopBrand />
         </Link>
         <div className="auth-message">
           <span className="eyebrow">A PRIVATE INVITATION</span>
@@ -24,7 +21,7 @@ export default function AcceptInviteScreen() {
             <br />
             in a little more rhythm.
           </h1>
-          <p>Set a password to finish joining your invited Naya workspace.</p>
+          <p>Set a password to finish joining your invited GoShop workspace.</p>
         </div>
         <div className="auth-side-caption">
           Thoughtfully made for the way we live.
@@ -97,7 +94,7 @@ export default function AcceptInviteScreen() {
           )}
 
           <div className="auth-security">
-            <ShieldCheck size={15} /> Invitations are required to join Naya.
+            <ShieldCheck size={15} /> Invitations are required to join GoShop.
           </div>
         </div>
       </div>

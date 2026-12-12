@@ -1,4 +1,4 @@
-# Naya: first real marketplace workflow
+# GoShop: first real marketplace workflow
 
 ## What exists today
 
@@ -23,7 +23,7 @@ Keep Version 1 to grocery shopping within one launch area. A successful first re
 
 ## Vendor experience and installed hardware
 
-Build a vendor console as a mobile-first installable PWA first; do not require vendors to buy a custom device. Pilot hardware can be a low-cost Android phone or tablet supplied/configured by Naya, with a SIM/data plan and charging support. A Bluetooth thermal printer is optional for receipts or picking tickets. Hardware is an access channel; the same authenticated system must work in a browser if a device is lost or replaced.
+Build a vendor console as a mobile-first installable PWA first; do not require vendors to buy a custom device. Pilot hardware can be a low-cost Android phone or tablet supplied/configured by GoShop, with a SIM/data plan and charging support. A Bluetooth thermal printer is optional for receipts or picking tickets. Hardware is an access channel; the same authenticated system must work in a browser if a device is lost or replaced.
 
 Vendor screens should be deliberately small in scope:
 
@@ -74,7 +74,7 @@ The provided tables are a useful starting point, not a complete implementation c
 
 A separate starter implementation is now in [naya-os/](./naya-os/). It has Supabase-backed authentication, household/vendor onboarding, typed-list AI interpretation, real request publishing, verified service-area visibility, per-item quotes, and race-safe quote acceptance. It intentionally contains no sample market data. The deployed Lovable project remains a visual reference; its source repository and backend credentials were not available, so this is a fresh implementation rather than a direct edit of that deployed app.
 
-The starter stops at creating an order in `awaiting_payment`. It does not claim that money is held in escrow or that payouts, delivery tracking, push/SMS hardware notifications, or admin verification are live. Add the selected payment-provider integration and operational controls before piloting with actual orders. The installable vendor web app can run on a Naya-configured Android phone or tablet; purpose-built hardware is not required for the first pilot.
+The starter stops at creating an order in `awaiting_payment`. It does not claim that money is held in escrow or that payouts, delivery tracking, push/SMS hardware notifications, or admin verification are live. Add the selected payment-provider integration and operational controls before piloting with actual orders. The installable vendor web app can run on a GoShop-configured Android phone or tablet; purpose-built hardware is not required for the first pilot.
 
 ## Private beta scope freeze (2026-11-19)
 
@@ -82,9 +82,9 @@ Target: controlled pilot by 2026-11-26, starting in **NAF Valley Estate**.
 
 - Household account creation and vendor applications are public. Vendor applications require manual operator approval before the vendor can view or quote on requests. Email verification should be enabled for hosted Auth.
 - Signup metadata is only an onboarding draft/prefill; database memberships, vendor profiles, and operator-granted admin access remain authoritative.
-- Beta flow: household creates and reviews a shopping request, Naya-approved vendors submit itemized quotes, and the household compares every offer by availability, price, estimated delivery time, and expiry. Expired quotes cannot be selected. Acceptance creates an order record in `awaiting_payment`.
+- Beta flow: household creates and reviews a shopping request, GoShop-approved vendors submit itemized quotes, and the household compares every offer by availability, price, estimated delivery time, and expiry. Expired quotes cannot be selected. Acceptance creates an order record in `awaiting_payment`.
 - The order record does not mean payment was collected or safeguarded, and it does not authorize shopping or delivery. No in-app payment, escrow, payout, refund, or fulfillment progression is in this beta.
-- If fulfillment is enabled after payment and operations are approved, use vendor self-delivery or customer pickup. Do not promise Naya rider dispatch or live tracking.
+- If fulfillment is enabled after payment and operations are approved, use vendor self-delivery or customer pickup. Do not promise GoShop rider dispatch or live tracking.
 - AI scope is server-side shopping-list interpretation into an editable draft with household review. Meal planning, replenishment predictions, price forecasting, and model training are out of scope.
 
 ### Day 1 readiness findings
@@ -161,9 +161,9 @@ Target: controlled pilot by 2026-11-26, starting in **NAF Valley Estate**.
 
 #### Proposed household pricing and AI tiers (not yet for sale)
 
-The Naya AI Operating System brief describes a broader roadmap than the current grocery request-to-quote beta: meal and budget planning, household memory, predictive purchasing, price intelligence, vendor recommendations, family events and reminders, gift planning, group buying, errands, bill reminders, and home-service coordination. The pricing page presents these as tiered roadmap capabilities rather than live entitlements.
+The GoShop AI Operating System brief describes a broader roadmap than the current grocery request-to-quote beta: meal and budget planning, household memory, predictive purchasing, price intelligence, vendor recommendations, family events and reminders, gift planning, group buying, errands, bill reminders, and home-service coordination. The pricing page presents these as tiered roadmap capabilities rather than live entitlements.
 
-The brief suggests a paid household subscription range of **₦2,000–₦5,000 per month**. The public page uses draft steps of Just Basket (₦0), Naya Household (₦2,000), Naya Household Pro (₦3,500), and Naya Elite (₦5,000) per household/month. These amounts are proposals, not validated prices. Do not enable billing until AI usage limits, operating costs, request limits, included service boundaries, and payment/refund terms are defined.
+The brief suggests a paid household subscription range of **₦2,000–₦5,000 per month**. The public page uses draft steps of Just Basket (₦0), GoShop Household (₦2,000), GoShop Household Pro (₦3,500), and GoShop Elite (₦5,000) per household/month. These amounts are proposals, not validated prices. Do not enable billing until AI usage limits, operating costs, request limits, included service boundaries, and payment/refund terms are defined.
 
 In the current beta, typed-list interpretation may be used when the AI service is configured, and the household reviews suggestions before publishing a request. Meal planning, budget intelligence, learned household memory, predictive shopping, price forecasting, AI vendor ranking, concierge workflows, subscriptions, payments, and fulfilment are not available. Grocery, delivery, utility, and third-party service costs are never included in the proposed subscription prices.
 
@@ -175,4 +175,4 @@ In the current beta, typed-list interpretation may be used when the AI service i
 - [ ] Confirm the order cannot move to shopping/delivery and the household sees the payment/fulfillment limitation.
 - [ ] Verify error reporting, mobile layout, and that no sample data or secrets appear in the staging app.
 
-**Done when:** the complete staging walkthrough passes with separate real accounts and the operator can invite the first pilot users without promising payment, escrow, or fulfillment that Naya does not yet provide.
+**Done when:** the complete staging walkthrough passes with separate real accounts and the operator can invite the first pilot users without promising payment, escrow, or fulfillment that GoShop does not yet provide.

@@ -5,26 +5,23 @@ import {
   ShoppingBasket,
   Sparkles,
 } from "lucide-react";
+import GoShopBrand from "@/components/ui/goshop-brand";
 
 export default function SetupScreen({
-  onLocalPreview,
+  onDemo,
   onBack,
 }: {
-  onLocalPreview: () => void;
+  onDemo: () => void;
   onBack: () => void;
 }) {
   return (
     <div className="setup-screen">
       <button className="setup-back" onClick={onBack}>
-        ← Back to Naya
+        ← Back to GoShop
       </button>
       <div className="setup-panel">
         <a href="/" className="brand setup-brand">
-          <span className="brand-mark">n</span>
-          <span>
-            naya<span className="brand-period">.</span>
-            <small>HOUSEHOLD OS</small>
-          </span>
+          <GoShopBrand />
         </a>
         <div className="setup-illustration">
           <div className="setup-glow" />
@@ -49,35 +46,35 @@ export default function SetupScreen({
           starts here.
         </h1>
         <p>
-          Naya brings your household requests, trusted local vendors, and
+          GoShop brings your household requests, trusted local vendors, and
           everyday coordination into one thoughtful space.
         </p>
         <div className="setup-steps">
           <div>
-            <span>01</span> Connect your private database
+            <span>01</span> Open the seeded household workspace
           </div>
           <div>
-            <span>02</span> Invite a household or register a shop
+            <span>02</span> Review requests, quotes, and orders
           </div>
           <div>
-            <span>03</span> Start with one real market request
+            <span>03</span> Try the end-to-end demo flow
           </div>
         </div>
         <div className="setup-callout">
           <ShieldCheck size={17} />
           <span>
-            Connect Supabase for live shared accounts and real vendor activity.
-            This workspace starts empty.
+            The demo uses browser-local data for an investor walkthrough.
+            Production accounts and real vendor activity remain separate.
           </span>
         </div>
       </div>
       <div className="setup-side">
         <div className="setup-side-card">
           <span className="eyebrow">GETTING STARTED</span>
-          <h2>Connect Naya to its backend</h2>
+          <h2>Open the GoShop investor demo</h2>
           <p>
-            Add your Supabase project URL and public anon key to the local{" "}
-            <code>.env.local</code> file to enable sign-in and live data.
+            Start with a populated household workspace. Demo data stays in this
+            browser and is designed for an end-to-end investor walkthrough.
           </p>
           <div className="code-card">
             <div>
@@ -108,21 +105,21 @@ export default function SetupScreen({
           </div>
           <button
             className="button button-primary local-preview-cta"
-            onClick={onLocalPreview}
+            onClick={onDemo}
           >
-            Explore the working preview <ArrowRight size={15} />
+            Try the GoShop demo <ArrowRight size={15} />
           </button>
           <p className="local-preview-copy">
-            Empty local workspace, saved only in this browser. No shared vendor
-            network, AI service, or payment flow is connected.
+            Seeded household, request, quote, and order data. No real account,
+            payment, or vendor network is connected.
           </p>
           <p className="setup-foot">
-            See <strong>README.md</strong> for database setup and the first
-            vendor verification steps.
+            Real Supabase setup and authentication remain documented for the
+            production phase.
           </p>
         </div>
         <div className="setup-side-footer">
-          Naya is designed around trust, clarity, and the people who make a
+          GoShop is designed around trust, clarity, and the people who make a
           home.
         </div>
       </div>

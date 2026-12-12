@@ -35,7 +35,7 @@ export default function VendorOnboarding({
         <Store size={21} />
       </div>
       <span className="eyebrow">JOIN THE VENDOR NETWORK</span>
-      <h2>Bring your shop onto Naya.</h2>
+      <h2>Bring your shop onto GoShop.</h2>
       <p>
         Share your contact details, business category, and service area. We
         review every vendor before requests are shared.

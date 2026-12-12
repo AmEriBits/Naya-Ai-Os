@@ -63,7 +63,7 @@ export default function ShoppingRequestDialog({
                 <span className="eyebrow">NEW MARKET REQUEST</span>
                 <h2>What does home need?</h2>
                 <p>
-                  Tell Naya in your own words. You’ll review every item before
+                  Tell GoShop in your own words. You’ll review every item before
                   vendors see it.
                 </p>
               </div>
@@ -94,7 +94,7 @@ export default function ShoppingRequestDialog({
                   <Sparkles size={15} />
                 </div>
                 <div>
-                  <strong>Naya AI</strong>
+                  <strong>GoShop AI</strong>
                   <span>
                     {aiMessage ||
                       "I’ll organize your list. You stay in control."}

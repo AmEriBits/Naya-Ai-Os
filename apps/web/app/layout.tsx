@@ -4,15 +4,15 @@ import ServiceWorkerRegistration from "@/app/ServiceWorkerRegistration";
 import ThemeToggle from "@/components/ui/theme-toggle";
 
 export const metadata: Metadata = {
-  title: "Naya — Household OS",
-  description: "Naya — a calmer way to run your household.",
-  applicationName: "Naya",
+  title: "GoShop — Household OS",
+  description: "GoShop — a calmer way to run your household.",
+  applicationName: "GoShop",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/brands/goshop-icon.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F7F8F8",
+  themeColor: "#163B35",
 };
 
 export default function RootLayout({

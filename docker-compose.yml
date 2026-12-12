@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: naya
+      POSTGRES_USER: naya
+      POSTGRES_PASSWORD: naya
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U naya -d naya"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://naya:naya@postgres:5432/naya
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: local-development-access-secret-change-me
+      JWT_REFRESH_SECRET: local-development-refresh-secret-change-me
+      JWT_ACCESS_EXPIRES_IN_SECONDS: 900
+      JWT_REFRESH_EXPIRES_IN_SECONDS: 2592000
+      API_PORT: 3002
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:

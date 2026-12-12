@@ -37,8 +37,8 @@ export const pricingPlans: PricingPlan[] = [
     ],
   },
   {
-    id: "naya-household",
-    name: "Naya Household",
+    id: "goshop-household",
+    name: "GoShop Household",
     price: "₦2,000",
     tagline: "Make the weekly shop work better for everyone at home.",
     teaserFeature: "Budget-aware meal and shopping plans.",
@@ -60,8 +60,8 @@ export const pricingPlans: PricingPlan[] = [
     ],
   },
   {
-    id: "naya-household-pro",
-    name: "Naya Household Pro",
+    id: "goshop-household-pro",
+    name: "GoShop Household Pro",
     price: "₦3,500",
     tagline: "A more proactive household, with useful intelligence behind it.",
     teaserFeature: "Predictive shopping and price intelligence.",
@@ -69,7 +69,7 @@ export const pricingPlans: PricingPlan[] = [
     badge: "Most popular",
     popular: true,
     liveFeatures: [
-      "The current request-and-quote workflow from Naya Household.",
+      "The current request-and-quote workflow from GoShop Household.",
       "Review vendor quotes by item, availability, and delivery estimate.",
     ],
     plannedFeatures: [
@@ -88,15 +88,15 @@ export const pricingPlans: PricingPlan[] = [
     ],
   },
   {
-    id: "naya-elite",
-    name: "Naya Elite",
+    id: "goshop-elite",
+    name: "GoShop Elite",
     price: "₦5,000",
     tagline: "Your vision of an AI chief of staff for the home.",
     teaserFeature: "A more personal AI for the whole household.",
     audience: "For households coordinating many people, plans, and responsibilities.",
     badge: "Full household vision",
     liveFeatures: [
-      "The current request-and-quote workflow from Naya Household Pro.",
+      "The current request-and-quote workflow from GoShop Household Pro.",
       "Keep current household requests and selected quotes together.",
     ],
     plannedFeatures: [

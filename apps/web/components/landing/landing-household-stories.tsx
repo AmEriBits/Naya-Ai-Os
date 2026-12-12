@@ -19,7 +19,7 @@ const stories = [
     label: "CURRENT BETA",
     title: "A clearer market run for a busy week.",
     description:
-      "A Lagos household writes a grocery list, reviews Naya’s item suggestions, and compares itemized offers from approved local vendors before choosing.",
+      "A Lagos household writes a grocery list, reviews GoShop’s item suggestions, and compares itemized offers from approved local vendors before choosing.",
     feature: "Editable list · Itemized quotes",
     icon: ShoppingBasket,
     visualTitle: "This week’s market list",
@@ -63,7 +63,7 @@ const stories = [
     icon: CalendarDays,
     visualTitle: "A home timeline",
     visualLines: ["Family dates", "Household reminders", "Trusted service requests"],
-    visualNote: "Planned for a later Naya release.",
+    visualNote: "Planned for a later GoShop release.",
   },
 ];
 
@@ -159,7 +159,7 @@ export default function LandingHouseholdStories() {
                       <span />
                       <span />
                       <span />
-                      <small>NAYA HOME</small>
+                      <small>GOSHOP HOME</small>
                     </div>
                     <div className="household-story-visual-heading">
                       <span className="household-story-visual-icon">
@@ -220,7 +220,7 @@ export default function LandingHouseholdStories() {
           </button>
         </div>
         <p className="household-stories-caption">
-          Scenarios demonstrate Naya’s current workflow and planned roadmap;
+          Scenarios demonstrate GoShop’s current workflow and planned roadmap;
           they do not represent actual customer results.
         </p>
       </div>

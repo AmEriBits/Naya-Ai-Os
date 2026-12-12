@@ -42,7 +42,7 @@ export default function useAcceptInvite() {
       }
       if (!data.session) {
         setError(
-          "This invitation link is invalid or expired. Ask your Naya operator to send a new one.",
+          "This invitation link is invalid or expired. Ask your GoShop operator to send a new one.",
         );
         setStatus("invalid");
         return;

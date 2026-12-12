@@ -12,7 +12,7 @@ const stories = [
     category: "Time management",
     household: "Mother, father and two children",
     quote:
-      "Between my office, the children, school activities and running the house, I was constantly overwhelmed. I used to spend my evenings calling different market women and comparing prices. With Naya, I can submit my shopping list, compare quotations and arrange delivery. I also get reminders when we're running low on essentials. I finally have more time for myself and my family.",
+      "Between my office, the children, school activities and running the house, I was constantly overwhelmed. I used to spend my evenings calling different market women and comparing prices. With GoShop, I can submit my shopping list, compare quotations and arrange delivery. I also get reminders when we're running low on essentials. I finally have more time for myself and my family.",
     author: "Amaka",
     initials: "A",
   },
@@ -23,7 +23,7 @@ const stories = [
     category: "Household budgeting",
     household: "Couple with three children",
     quote:
-      "Feeding a family of five is not a small responsibility, especially with prices changing almost every week. We used to shop without a proper plan and sometimes exceed our budget. Naya helps us organize our shopping, plan meals and compare vendors before spending. We can now make more deliberate decisions about our household expenses.",
+      "Feeding a family of five is not a small responsibility, especially with prices changing almost every week. We used to shop without a proper plan and sometimes exceed our budget. GoShop helps us organize our shopping, plan meals and compare vendors before spending. We can now make more deliberate decisions about our household expenses.",
     author: "Chinedu and Grace",
     initials: "C+G",
   },
@@ -34,7 +34,7 @@ const stories = [
     category: "Family coordination",
     household: "Parents, grandparents and grandchildren",
     quote:
-      "Managing a home with different generations means there is always something to remember. From groceries to household supplies and important family dates, something can easily slip through the cracks. Naya gives us one place to organize these responsibilities. The reminders and shared shopping lists make coordinating the home much easier.",
+      "Managing a home with different generations means there is always something to remember. From groceries to household supplies and important family dates, something can easily slip through the cracks. GoShop gives us one place to organize these responsibilities. The reminders and shared shopping lists make coordinating the home much easier.",
     author: "Hadiza",
     initials: "H",
   },
@@ -45,7 +45,7 @@ const stories = [
     category: "Personal errands",
     household: "Mother and one child",
     quote:
-      "As a working single mother, I have to be intentional about how I spend my time. There are days when I finish work and still have groceries to buy, clothes to pick up and household needs to sort out. What I love about the Naya concept is having a household assistant that can coordinate these little responsibilities instead of me having to manage everything myself.",
+      "As a working single mother, I have to be intentional about how I spend my time. There are days when I finish work and still have groceries to buy, clothes to pick up and household needs to sort out. What I love about the GoShop concept is having a household assistant that can coordinate these little responsibilities instead of me having to manage everything myself.",
     author: "Blessing",
     initials: "B",
   },
@@ -56,7 +56,7 @@ const stories = [
     category: "Meal planning",
     household: "Newly married couple",
     quote:
-      "We both work, and deciding what to cook every day used to become another responsibility. Sometimes we bought ingredients without knowing exactly what we would prepare. Naya's meal planning and shopping list concept makes household planning easier. We can organize our meals around a budget and shop with more intention.",
+      "We both work, and deciding what to cook every day used to become another responsibility. Sometimes we bought ingredients without knowing exactly what we would prepare. GoShop's meal planning and shopping list concept makes household planning easier. We can organize our meals around a budget and shop with more intention.",
     author: "Daniel and Ifunanya",
     initials: "D+I",
   },
@@ -67,7 +67,7 @@ const stories = [
     category: "Price intelligence",
     household: "Couple with four children",
     quote:
-      "One of our biggest challenges has always been knowing where to get quality groceries at reasonable prices. You could buy something at one price today and find it cheaper somewhere else tomorrow. Naya's vendor comparison and price intelligence features are exactly what households need. Instead of guessing, we can make more informed purchasing decisions.",
+      "One of our biggest challenges has always been knowing where to get quality groceries at reasonable prices. You could buy something at one price today and find it cheaper somewhere else tomorrow. GoShop's vendor comparison and price intelligence features are exactly what households need. Instead of guessing, we can make more informed purchasing decisions.",
     author: "Mrs. Olufunke",
     initials: "O",
   },
@@ -78,7 +78,7 @@ const stories = [
     category: "Baby essentials",
     household: "Young couple with a newborn",
     quote:
-      "Having a baby changes everything. There are diapers, wipes, formula, groceries and so many things to keep track of. Sometimes you only realize something has finished when you need it urgently. We love the idea of Naya remembering our recurring household purchases and reminding us before we run out.",
+      "Having a baby changes everything. There are diapers, wipes, formula, groceries and so many things to keep track of. Sometimes you only realize something has finished when you need it urgently. We love the idea of GoShop remembering our recurring household purchases and reminding us before we run out.",
     author: "Aisha and Yusuf",
     initials: "A+Y",
   },
@@ -89,7 +89,7 @@ const stories = [
     category: "Household automation",
     household: "Father, mother and two children",
     quote:
-      "Running a business already takes most of my attention. I don't want to spend the little time I have outside work chasing electricians, arranging shopping or remembering every household bill. Naya's vision of a household chief of staff makes sense to me. I want one place where my family and I can coordinate everything that keeps our home running.",
+      "Running a business already takes most of my attention. I don't want to spend the little time I have outside work chasing electricians, arranging shopping or remembering every household bill. GoShop's vision of a household chief of staff makes sense to me. I want one place where my family and I can coordinate everything that keeps our home running.",
     author: "Osagie",
     initials: "O",
   },
@@ -100,7 +100,7 @@ const stories = [
     category: "Personal household management",
     household: "Young woman living independently",
     quote:
-      "Living alone means you are responsible for absolutely everything. From food shopping and electricity bills to cleaning supplies and home maintenance. I like the idea that Naya can help me keep track of my expenses, organize my shopping and connect me with trusted home service providers. It makes independent living feel less stressful.",
+      "Living alone means you are responsible for absolutely everything. From food shopping and electricity bills to cleaning supplies and home maintenance. I like the idea that GoShop can help me keep track of my expenses, organize my shopping and connect me with trusted home service providers. It makes independent living feel less stressful.",
     author: "Chisom",
     initials: "C",
   },
@@ -144,8 +144,8 @@ export default function LandingTestimonials() {
     <section className="landing-testimonials" id="testimonials">
       <div className="testimonials-heading">
         <span className="eyebrow">HOUSEHOLD STORIES · NIGERIA</span>
-        <h2>Every Home Has a Story. Naya Makes Every Home Easier.</h2>
-        <h3>Naya. Your Home, Understood.</h3>
+        <h2>Every Home Has a Story. GoShop Makes Every Home Easier.</h2>
+        <h3>GoShop. Your Home, Understood.</h3>
         <p>
           From Lagos, Kano and Abuja. From busy professionals to growing
           families. A smarter way to manage everyday life.

@@ -37,6 +37,7 @@ export type Quote = {
   delivery_estimate: string | null;
   expires_at: string | null;
   status: string;
+  rejection_reason?: string | null;
   agent_profiles?: {
     agent_id?: string;
     business_name: string;

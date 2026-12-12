@@ -1,0 +1,6 @@
+appId: com.goshop.mobile
+---
+- launchApp
+- assertVisible: "HOUSEHOLD OS"
+- assertVisible: "Household OS"
+- assertVisible: "API STATUS"

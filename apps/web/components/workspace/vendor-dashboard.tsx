@@ -66,7 +66,7 @@ export default function VendorDashboard({
         <div>
           <span className="eyebrow">
             VENDOR WORKSPACE ·{" "}
-            {localPreview ? "LOCAL PREVIEW" : "VERIFIED NETWORK"}
+            {localPreview ? "DEMO DATA" : "VERIFIED NETWORK"}
           </span>
           <h2>
             {business ? `Welcome back, ${business}.` : "Welcome to your shop."}
@@ -110,7 +110,7 @@ export default function VendorDashboard({
       </div>
       {localPreview && (
         <div className="preview-notice">
-          <ShieldCheck size={15} /> Local preview: you can advance through
+          <ShieldCheck size={15} /> GoShop demo: you can advance through
           fulfilment without collecting money. No vendor or customer sees this
           data outside this browser.
         </div>

@@ -1,10 +1,10 @@
 {
-  "name": "Naya Household OS",
-  "short_name": "Naya",
+  "name": "GoShop Household OS",
+  "short_name": "GoShop",
   "description": "Household requests and trusted local vendors, in one calm place.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8f8f5",
-  "theme_color": "#f8f7f3",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "background_color": "#F5F1E8",
+  "theme_color": "#163B35",
+  "icons": [{ "src": "/brands/goshop-icon.png", "sizes": "220x220", "type": "image/png", "purpose": "any maskable" }]
 }

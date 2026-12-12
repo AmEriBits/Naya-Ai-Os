@@ -1,17 +1,21 @@
-# Naya OS
+# GoShop OS
 
-Mobile-first household marketplace foundation built from the Naya Lovable preview, supplied data model, and payment event design. It deliberately starts with a real household request → verified vendor quote → household acceptance workflow and loads no sample marketplace records.
+Mobile-first household marketplace foundation built from the GoShop Lovable preview, supplied data model, and payment event design. It deliberately starts with a real household request → verified vendor quote → household acceptance workflow and loads no sample marketplace records.
 
 ## Repository layout
 
 - `apps/web/`: Next.js App Router application for the public site and household/vendor workspaces.
-- `apps/web/components/`: feature components grouped by area, with reusable primitives in `ui/`.
+- `apps/mobile/`: Expo/React Native customer application with Expo Router, TanStack Query, and Zustand.
 - `apps/admin/`: separately built and deployed Next.js operator console. Access is confirmed by Supabase database authorization, not by the app URL.
-- `backend/supabase/`: database migrations, RLS/RPC logic, Edge Functions, and Supabase project configuration. Supabase is the backend; a duplicate API server is not needed.
+- `apps/api/`: NestJS modular-monolith API scaffold with domain modules, Prisma/PostgreSQL, Redis/BullMQ, JWT access/refresh tokens, and OpenAPI.
+- `packages/`: shared types, Zod validation, API client, business rules, design tokens, and web/mobile UI packages.
+- `backend/supabase/`: existing Supabase migrations, RLS/RPC logic, Edge Functions, and project configuration.
 - `infrastructure/`: deployment and environment operations documentation.
 - Root `pnpm-workspace.yaml` and `turbo.json`: pnpm/Turborepo workspace orchestration.
 
-This keeps product surfaces and backend boundaries in one monolithic repository, while deploying them as separate services.
+This is a monorepo: the web, mobile, admin, and API applications are independently deployable, while shared packages are maintained in one repository. The API is a modular monolith: domain modules compile into one service and can be split later without changing the repository boundary.
+
+The existing web/admin applications remain Supabase-first. The new API is a separate, explicitly scoped migration target. Do not write the same workflow through both Supabase and the NestJS API; migrate one complete workflow at a time.
 
 ## Local setup
 
@@ -26,6 +30,22 @@ Requirements: Node 22 or newer, pnpm 11, and a Supabase project.
 7. Grant admin access only to a trusted operator, using the Supabase SQL editor after confirming the user ID: `insert into public.admin_users (user_id, granted_by) values ('<operator-user-uuid>', '<granting-operator-uuid>');`. The admin role cannot be self-selected or self-granted.
 
 Add the local development URL and the exact staging URL to Supabase Auth's redirect allowlist. Use the Supabase CLI with the backend work directory, for example `supabase --workdir backend link --project-ref <project-ref>`, followed by `supabase --workdir backend db push` and `supabase --workdir backend functions deploy interpret-shopping-list`. Configure AI secrets in the Supabase dashboard or the CLI without committing them or exposing them in frontend settings.
+
+## Modular monolith and mobile development
+
+The API scaffold is available at `apps/api/` and uses PostgreSQL through Prisma, Redis through BullMQ, Zod validation, JWT access/refresh-token rotation, and Swagger at `/docs`.
+
+1. Copy `.env.example` to `.env` and replace the local secrets.
+2. Start PostgreSQL and Redis with `docker compose up -d postgres redis`.
+3. Run `pnpm install`.
+4. Run `pnpm build:packages`.
+5. Run `pnpm --filter @naya/api prisma:migrate`.
+6. Run `pnpm dev:api` at `http://localhost:3002`.
+7. Run `pnpm dev:mobile` for Expo development.
+
+The API modules currently include identity/auth, household, commerce, fulfillment, intelligence/AI, payments, credit, notifications, analytics, and background jobs. Only health, JWT login/refresh/logout, and quote-total calculation are implemented. Other module endpoints intentionally return `501 Not Implemented` until their workflow is migrated.
+
+The mobile app currently provides a health check and local Zustand state. It is a foundation for Expo Router navigation, TanStack Query server state, and EAS builds—not a second implementation of the household/vendor web workflow.
 
 ## Implemented
 

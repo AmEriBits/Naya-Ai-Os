@@ -26,6 +26,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { money, statusLabel } from "@/app/lib/format";
 import type { AdminData } from "@/app/types/admin";
+import AdminBrand from "@/components/admin-brand";
 
 type DemoSection =
   | "Sales"
@@ -153,7 +154,7 @@ const demoPages: Record<
   },
   Analytics: {
     subtitle:
-      "A marketplace health view, designed around Naya's real workflow.",
+      "A marketplace health view, designed around GoShop's real workflow.",
     notice:
       "Illustrative analytics only. The live version should calculate these from requests, quotes, and orders over a selected date range.",
     metrics: [
@@ -210,7 +211,7 @@ const demoPages: Record<
     subtitle:
       "Campaign concepts for household retention and vendor activation.",
     notice:
-      "Campaign records and performance are sample data. Naya does not currently have a campaign delivery or attribution system connected.",
+      "Campaign records and performance are sample data. GoShop does not currently have a campaign delivery or attribution system connected.",
     metrics: [
       {
         label: "Sample campaigns",
@@ -316,7 +317,7 @@ const demoPages: Record<
     ],
   },
   "SaaS plans": {
-    subtitle: "A concept only; Naya does not currently manage subscriptions.",
+    subtitle: "A concept only; GoShop does not currently manage subscriptions.",
     notice:
       "Plan and subscription metrics are fictional in this preview. No household plans, recurring billing, or subscription revenue are connected.",
     metrics: [
@@ -370,9 +371,9 @@ const demoPages: Record<
     ],
   },
   "AI usage": {
-    subtitle: "A future view of Naya AI activity and service health.",
+    subtitle: "A future view of GoShop AI activity and service health.",
     notice:
-      "These are sample values, not model-provider telemetry. Naya currently tracks request counts; per-provider tokens and costs are not connected.",
+      "These are sample values, not model-provider telemetry. GoShop currently tracks request counts; per-provider tokens and costs are not connected.",
     metrics: [
       {
         label: "Sample list parses",
@@ -424,9 +425,9 @@ const demoPages: Record<
     ],
   },
   Logistics: {
-    subtitle: "A future fulfilment view based on Naya order status history.",
+    subtitle: "A future fulfilment view based on GoShop order status history.",
     notice:
-      "Shipment rows are illustrative. Naya has order events, but no live courier GPS, fleet, or route integration.",
+      "Shipment rows are illustrative. GoShop has order events, but no live courier GPS, fleet, or route integration.",
     metrics: [
       {
         label: "Sample active deliveries",
@@ -658,7 +659,7 @@ export default function AdminDashboard({
 
   const pageDescription: Record<Section, string> = {
     Overview: demoMode
-      ? "A guided preview of Naya's operations workspace."
+      ? "A guided preview of GoShop's operations workspace."
       : "A live view of marketplace trust and operations.",
     "Vendor review": "Review applications before sellers can quote.",
     Orders: "Monitor recent orders and their fulfilment status.",
@@ -709,7 +710,7 @@ export default function AdminDashboard({
             icon={Wallet}
             label="Payment processing"
             value="Not connected"
-            note="No funds moved by Naya"
+            note="No funds moved by GoShop"
             tone="blue"
           />
         </div>
@@ -1075,7 +1076,7 @@ export default function AdminDashboard({
         )}
         <p className="table-footnote">
           {demoMode
-            ? "These rows are synthetic and do not represent actual Naya orders."
+            ? "These rows are synthetic and do not represent actual GoShop orders."
             : "Order totals show accepted quote values; they do not confirm payment collection."}
         </p>
       </LiveTable>
@@ -1137,7 +1138,7 @@ export default function AdminDashboard({
             <Activity size={17} />
           </span>
           <div>
-            <strong>Demo preview — not live Naya data</strong>
+            <strong>Demo preview — not live GoShop data</strong>
             <p>{page.notice}</p>
           </div>
         </div>
@@ -1192,13 +1193,7 @@ export default function AdminDashboard({
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <a className="admin-brand" href="/">
-          <span className="admin-brand-mark">n</span>
-          <strong>
-            naya<em>.</em>
-            <small>OPERATIONS</small>
-          </strong>
-        </a>
+        <AdminBrand />
         <label className="nav-search">
           <Search size={15} />
           <input
@@ -1289,7 +1284,7 @@ export default function AdminDashboard({
         <div className="admin-content">
           <div className="page-heading">
             <div>
-              <span className="admin-eyebrow">NAYA PLATFORM OPERATIONS</span>
+              <span className="admin-eyebrow">GOSHOP PLATFORM OPERATIONS</span>
               <h1>
                 {section === "Overview"
                   ? "Trust, fulfilment, and growth."
@@ -1327,7 +1322,7 @@ export default function AdminDashboard({
             "Logistics",
           ].includes(section) && renderDemoModule(section as DemoSection)}
           <footer className="admin-footer">
-            <span>Naya Operations</span>
+            <span>GoShop Operations</span>
             <span>
               {demoMode
                 ? "Synthetic preview only · no operational actions are enabled."

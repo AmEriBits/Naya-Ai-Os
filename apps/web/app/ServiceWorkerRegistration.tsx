@@ -15,7 +15,7 @@ export default function ServiceWorkerRegistration() {
       void navigator.serviceWorker
         .register("/sw.js")
         .catch((error: unknown) => {
-          console.error("Naya service worker registration failed.", error);
+          console.error("GoShop service worker registration failed.", error);
         });
     };
 

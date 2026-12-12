@@ -53,7 +53,7 @@ export default function PricingPage({
           </h1>
           <p>
             Begin with clearer grocery choices, then add the AI planning and
-            household intelligence your family needs as Naya grows.
+            household intelligence your family needs as GoShop grows.
           </p>
           <div className="pricing-proposal">
             <Sparkles size={16} />
@@ -141,7 +141,7 @@ export default function PricingPage({
             <span className="eyebrow">MORE THAN A LIST ASSISTANT</span>
             <h2>AI that grows from the basket to the whole home.</h2>
             <p>
-              Naya’s AI is designed to help a household plan, remember, and
+              GoShop’s AI is designed to help a household plan, remember, and
               coordinate—not make purchases or important decisions without you.
             </p>
           </div>
@@ -249,9 +249,9 @@ export default function PricingPage({
             <span className="eyebrow">IMPORTANT TO KNOW</span>
             <h2>Plan fees are not shopping money.</h2>
             <p>
-              The plan price covers Naya features only. A basket’s vendor price,
-              delivery, utilities, and any third-party service are separate
-              costs and must be shown clearly before purchase.
+              The plan price covers GoShop features only. A basket’s vendor
+              price, delivery, utilities, and any third-party service are
+              separate costs and must be shown clearly before purchase.
             </p>
           </div>
           <ul>
@@ -277,7 +277,7 @@ export default function PricingPage({
         <section className="pricing-faq">
           <div className="pricing-section-heading">
             <span className="eyebrow">BEFORE YOU CHOOSE</span>
-            <h2>Clear answers, as Naya grows.</h2>
+            <h2>Clear answers, as GoShop grows.</h2>
           </div>
           <div className="pricing-faq-list">
             <details>
@@ -291,24 +291,28 @@ export default function PricingPage({
             <details>
               <summary>Which AI features work today?</summary>
               <p>
-                When the AI service is configured, Naya can interpret a typed
+                When the AI service is configured, GoShop can interpret a typed
                 shopping list into editable items. You review the result before
                 it is sent. Meal planning, budget intelligence, predictive
                 shopping, and price forecasting are planned features.
               </p>
             </details>
             <details>
-              <summary>Are groceries or delivery included in the plan price?</summary>
+              <summary>
+                Are groceries or delivery included in the plan price?
+              </summary>
               <p>
                 No. The plan price is separate from the vendor’s basket price
-                and any future delivery or service fee. No money is collected
-                in the current beta.
+                and any future delivery or service fee. No money is collected in
+                the current beta.
               </p>
             </details>
             <details>
-              <summary>Will Naya buy or pay for something automatically?</summary>
+              <summary>
+                Will GoShop buy or pay for something automatically?
+              </summary>
               <p>
-                No. AI suggestions are for household review. Naya should ask
+                No. AI suggestions are for household review. GoShop should ask
                 for your approval before sharing a request, accepting a quote,
                 or making a purchase.
               </p>

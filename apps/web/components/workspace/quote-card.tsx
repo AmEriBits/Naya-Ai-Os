@@ -3,6 +3,7 @@ import { Clock3, MapPin } from "lucide-react";
 import type { Quote } from "@/app/lib/supabase";
 
 import { money } from "@/app/lib/format";
+import QuoteRejectionAction from "@/components/workspace/quote-rejection-action";
 
 function formatNigeriaTime(value: string, includeDate = false) {
   const date = new Date(value);
@@ -47,11 +48,13 @@ export default function QuoteCard({
   now,
   busy,
   onAccept,
+  onReject,
 }: {
   quote: Quote;
   now: number | null;
   busy: boolean;
   onAccept: (id: string) => void;
+  onReject: (id: string, reason: string) => void;
 }) {
   const vendor = quote.agent_profiles;
   const expiryTimestamp = quote.expires_at
@@ -63,13 +66,21 @@ export default function QuoteCard({
     quote.expires_at && hasExpiry
       ? formatNigeriaTime(quote.expires_at)
       : null;
+  const remainingMs = hasExpiry && now !== null
+    ? Math.max(0, expiryTimestamp - now)
+    : 0;
+  const hoursRemaining = Math.floor(remainingMs / 3_600_000);
+  const minutesRemaining = Math.floor((remainingMs % 3_600_000) / 60_000);
+  const secondsRemaining = Math.floor((remainingMs % 60_000) / 1_000);
+  const totalMinutesRemaining = hoursRemaining * 60 + minutesRemaining;
+  const countdown = `${totalMinutesRemaining} min ${secondsRemaining} sec`;
   const expiryLabel = !expiryTime
     ? "Expiry not available"
     : now === null
       ? "Checking expiry…"
       : isExpired
         ? `Expired at ${expiryTime}`
-        : `Expires in ${Math.max(1, Math.ceil((expiryTimestamp - now) / 60_000))} min · ${expiryTime}`;
+        : `Expires in ${countdown} · ${expiryTime}`;
   const deliveryEstimate = quote.delivery_estimate
     ? formatNigeriaTime(quote.delivery_estimate, true)
     : null;
@@ -180,6 +191,12 @@ export default function QuoteCard({
             ? "Choose this vendor"
             : "Expiry unavailable"}
       </button>
+      <QuoteRejectionAction
+        quoteId={quote.quote_id}
+        busy={busy}
+        isExpired={isExpired}
+        onReject={onReject}
+      />
     </article>
   );
 }

@@ -12,6 +12,11 @@ import {
 } from "@/app/types";
 import type { BasketChange, BasketItem, ParsedItem, Role } from "@/app/types";
 import type { SignupDraft } from "@/app/types/onboarding";
+import { createDemoLocalStore } from "@/app/lib/demo-data";
+
+// TODO(real-auth): Replace this demo-only flag with the real authentication
+// feature flag before enabling live household, vendor, and admin accounts.
+const DEMO_ONLY = true;
 
 export default function useNayaApp() {
   const router = useRouter();
@@ -24,7 +29,10 @@ export default function useNayaApp() {
   );
   const [role, setRole] = useState<Role>("household");
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [tab, setTab] = useState("Overview");
+  const [tab, setTabState] = useState(() => {
+    if (typeof window === "undefined") return "Overview";
+    return new URLSearchParams(window.location.search).get("tab") || "Overview";
+  });
   const [loading, setLoading] = useState(true);
   const [requests, setRequests] = useState<ShoppingRequest[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -78,6 +86,27 @@ export default function useNayaApp() {
     router.push(path);
   }
 
+  const setTab = useCallback(
+    (nextTab: string) => {
+      setTabState(nextTab);
+      if (pathname.startsWith("/app/")) {
+        router.push(`${pathname}?tab=${encodeURIComponent(nextTab)}`, {
+          scroll: false,
+        });
+      }
+    },
+    [pathname, router],
+  );
+
+  useEffect(() => {
+    const syncTabFromUrl = () => {
+      const nextTab = new URLSearchParams(window.location.search).get("tab");
+      setTabState(nextTab || "Overview");
+    };
+    window.addEventListener("popstate", syncTabFromUrl);
+    return () => window.removeEventListener("popstate", syncTabFromUrl);
+  }, []);
+
   function switchWorkspace(nextRole: Role) {
     const canSwitch =
       localMode ||
@@ -93,7 +122,7 @@ export default function useNayaApp() {
       return;
     }
     setRole(nextRole);
-    setTab("Overview");
+    setTabState("Overview");
     setSwitcherOpen(false);
     goTo(
       nextRole === "household"
@@ -104,14 +133,23 @@ export default function useNayaApp() {
     );
   }
 
-  function enterLocalPreview() {
+  function enterLocalPreview(nextRole?: "household" | "vendor") {
+    const workspace = nextRole === "vendor" ? "vendor" : "household";
     localStorage.setItem(localPreviewKey, "true");
+    const demoStore = createDemoLocalStore();
+    if (demoStore.vendors[0]) {
+      demoStore.vendors[0].user_id = localSession.user.id;
+    }
+    writeLocalStore(demoStore);
     setLocalMode(true);
     setIsAdmin(true);
     setSession(localSession);
-    setRole("household");
-    setSetupState("no-household");
-    goTo("/app/household");
+    setRole(workspace);
+    setHasHousehold(true);
+    setActiveHouseholdName("The Adeyemi Household");
+    setSetupState("ready");
+    setLoading(false);
+    goTo(`/app/${workspace}`);
   }
 
   useEffect(() => {
@@ -130,9 +168,9 @@ export default function useNayaApp() {
         const db = readLocalStore();
         setHasHousehold(Boolean(db.household));
         setActiveHouseholdName(db.household?.name ?? "");
-        const localVendor = db.vendors.find(
-          (item) => item.user_id === activeSession.user.id,
-        );
+        const localVendor =
+          db.vendors.find((item) => item.user_id === activeSession.user.id) ??
+          (role === "vendor" ? db.vendors[0] : undefined);
         setHasVendorProfile(Boolean(localVendor));
         if (role === "household") {
           setSetupState(db.household ? "ready" : "no-household");
@@ -308,7 +346,7 @@ export default function useNayaApp() {
           const { data: quoteRows, error: quoteError } = await supabase
             .from("quotes")
             .select(
-              "quote_id,request_id,total_amount,currency,delivery_estimate,expires_at,status,agent_profiles(agent_id,business_name,rating_average,service_area),shopping_requests(title),quote_items(item_name,quantity,unit,unit_price,availability,proposed_substitution)",
+              "quote_id,request_id,total_amount,currency,delivery_estimate,expires_at,status,rejection_reason,agent_profiles(agent_id,business_name,rating_average,service_area),shopping_requests(title),quote_items(item_name,quantity,unit,unit_price,availability,proposed_substitution)",
             )
             .in("request_id", ids)
             .eq("status", "submitted")
@@ -430,7 +468,7 @@ export default function useNayaApp() {
   useEffect(() => {
     if (!session || !supabase) return;
     const channel = supabase
-      .channel(`naya-marketplace-${session.user.id}`)
+      .channel(`goshop-marketplace-${session.user.id}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "shopping_requests" },
@@ -510,7 +548,7 @@ export default function useNayaApp() {
     const text = await file.text();
     setListText(text);
     setAiMessage(
-      `Loaded ${file.name}. Review the list, then ask Naya to organize it.`,
+      `Loaded ${file.name}. Review the list, then ask GoShop to organize it.`,
     );
     setParsedItems([]);
     setComposerOpen(true);
@@ -551,6 +589,10 @@ export default function useNayaApp() {
 
   async function handleAuth(e: FormEvent) {
     e.preventDefault();
+    if (DEMO_ONLY) {
+      enterLocalPreview();
+      return;
+    }
     if (!supabase) return;
     setBusy(true);
     setError("");
@@ -627,6 +669,10 @@ export default function useNayaApp() {
   }
 
   async function handleGoogleAuth() {
+    if (DEMO_ONLY) {
+      enterLocalPreview();
+      return;
+    }
     if (!supabase) {
       setError("Configure Supabase before signing in.");
       return;
@@ -646,6 +692,10 @@ export default function useNayaApp() {
   }
 
   async function sendPasswordReset() {
+    if (DEMO_ONLY) {
+      enterLocalPreview();
+      return;
+    }
     if (!supabase) return;
     if (!authEmail.trim()) {
       setError("Enter your email address first, then request a reset link.");
@@ -669,6 +719,10 @@ export default function useNayaApp() {
   }
 
   async function completePasswordReset(password: string) {
+    if (DEMO_ONLY) {
+      enterLocalPreview();
+      return;
+    }
     if (!supabase) return;
     setBusy(true);
     setError("");
@@ -683,6 +737,10 @@ export default function useNayaApp() {
   }
 
   async function createAccount(draft: SignupDraft) {
+    if (DEMO_ONLY) {
+      enterLocalPreview();
+      return;
+    }
     if (!supabase) {
       setError("Configure Supabase before creating an account.");
       return;
@@ -1114,6 +1172,50 @@ export default function useNayaApp() {
     else if (session) await loadWorkspace(session);
   }
 
+  async function rejectQuote(quoteId: string, reason: string) {
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 2 || cleanReason.length > 240) {
+      setError("Choose a reason between 2 and 240 characters.");
+      return;
+    }
+    setError("");
+    if (!supabase && localMode) {
+      const db = readLocalStore();
+      const quote = db.quotes.find((item) => item.quote_id === quoteId);
+      const request = quote && db.requests.find(
+        (item) => item.request_id === quote.request_id,
+      );
+      if (!quote || quote.status !== "submitted" || !request) {
+        setError("This quote is no longer available.");
+        return;
+      }
+      if (!["published", "quoted"].includes(request.status)) {
+        setError("This request already has an outcome.");
+        return;
+      }
+      quote.status = "rejected";
+      quote.rejection_reason = cleanReason;
+      const otherOpenQuotes = db.quotes.some(
+        (item) => item.request_id === request.request_id && item.status === "submitted",
+      );
+      if (!otherOpenQuotes && request.status === "quoted") {
+        request.status = "published";
+      }
+      writeLocalStore(db);
+      await loadWorkspace(localSession);
+      return;
+    }
+    if (!supabase) return;
+    setBusy(true);
+    const { error: rejectionError } = await supabase.rpc("reject_quote", {
+      p_quote_id: quoteId,
+      p_reason: cleanReason,
+    });
+    setBusy(false);
+    if (rejectionError) setError(rejectionError.message);
+    else if (session) await loadWorkspace(session);
+  }
+
   async function updateOrderStatus(orderId: string, nextStatus: string) {
     if (!supabase && localMode) {
       const db = readLocalStore();
@@ -1395,13 +1497,20 @@ export default function useNayaApp() {
   }
 
   async function signOut() {
-    if (supabase) await supabase.auth.signOut();
-    else if (localMode) {
+    if (localMode) {
       localStorage.removeItem(localPreviewKey);
       setLocalMode(false);
       setIsAdmin(false);
-      setSession(null);
+    } else if (supabase) {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) setError(signOutError.message);
     }
+    setSession(null);
+    setRole("household");
+    setRequests([]);
+    setQuotes([]);
+    setOrders([]);
+    goTo("/login");
   }
 
   return {
@@ -1495,6 +1604,7 @@ export default function useNayaApp() {
     submitRequest,
     submitQuote,
     acceptQuote,
+    rejectQuote,
     updateOrderStatus,
     requestBasketChange,
     decideBasketChange,

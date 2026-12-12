@@ -1,0 +1,11 @@
+{
+  "name": "@naya/config",
+  "private": true,
+  "version": "0.1.0",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig.nest.json": "./tsconfig.nest.json",
+    "./tsconfig.react.json": "./tsconfig.react.json",
+    "./tsconfig.react-native.json": "./tsconfig.react-native.json"
+  }
+}

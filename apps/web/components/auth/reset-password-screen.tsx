@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 import { ArrowRight, LoaderCircle, ShieldCheck } from "lucide-react";
+import GoShopBrand from "@/components/ui/goshop-brand";
 
 export default function ResetPasswordScreen({
   busy,
@@ -32,11 +33,7 @@ export default function ResetPasswordScreen({
     <div className="auth-screen">
       <div className="auth-side">
         <a href="/" className="brand">
-          <span className="brand-mark">n</span>
-          <span>
-            naya<span className="brand-period">.</span>
-            <small>HOUSEHOLD OS</small>
-          </span>
+          <GoShopBrand />
         </a>
         <div className="auth-message">
           <span className="eyebrow">ACCOUNT SECURITY</span>
@@ -45,7 +42,7 @@ export default function ResetPasswordScreen({
             <br />
             securely.
           </h1>
-          <p>Choose a new password to get back to your Naya workspace.</p>
+          <p>Choose a new password to get back to your GoShop workspace.</p>
         </div>
       </div>
       <div className="auth-main">

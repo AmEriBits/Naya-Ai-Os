@@ -12,8 +12,9 @@ import VendorOnboarding from "@/components/onboarding/vendor-onboarding";
 import QuoteDialog from "@/components/requests/quote-dialog";
 import ShoppingRequestDialog from "@/components/requests/shopping-request-dialog";
 import AdminDashboard from "@/components/workspace/admin-dashboard";
-import HouseholdDashboard from "@/components/workspace/household-dashboard";
 import VendorDashboard from "@/components/workspace/vendor-dashboard";
+import HouseholdWorkspacePages from "@/components/workspace/household-workspace-pages";
+import WorkspaceTabPage from "@/components/workspace/workspace-tab-page";
 import WorkspaceFrame from "@/components/workspace/workspace-frame";
 import useNayaApp from "@/app/hooks/useNayaApp";
 
@@ -23,51 +24,31 @@ export default function NayaApp() {
   if (app.pathname === "/")
     return (
       <LandingPage
-        onLogin={() =>
-          app.session ? app.goTo("/app/household") : app.goTo("/login")
-        }
+        onLogin={() => app.goTo("/login")}
         onStart={
           app.session
             ? () => app.goTo("/app/household")
-            : app.isConfigured
-              ? () => app.goTo("/signup")
-              : app.enterLocalPreview
+            : () => app.enterLocalPreview()
         }
-        startLabel={
-          app.session
-            ? "Open workspace"
-            : app.isConfigured
-              ? "Create account"
-              : "Explore Naya"
-        }
+        startLabel={app.session ? "Open workspace" : "Try the GoShop demo"}
       />
     );
   if (app.pathname === "/pricing")
     return (
       <PricingPage
-        onLogin={() =>
-          app.session ? app.goTo("/app/household") : app.goTo("/login")
-        }
+        onLogin={() => app.goTo("/login")}
         onStart={
           app.session
             ? () => app.goTo("/app/household")
-            : app.isConfigured
-              ? () => app.goTo("/signup")
-              : app.enterLocalPreview
+            : () => app.enterLocalPreview()
         }
-        startLabel={
-          app.session
-            ? "Open workspace"
-            : app.isConfigured
-              ? "Create account"
-              : "Explore Naya"
-        }
+        startLabel={app.session ? "Open workspace" : "Try the GoShop demo"}
       />
     );
-  if (!app.session && !app.isConfigured)
+  if (!app.session && !app.isConfigured && app.pathname !== "/login")
     return (
       <SetupScreen
-        onLocalPreview={app.enterLocalPreview}
+        onDemo={() => app.enterLocalPreview()}
         onBack={() => app.goTo("/")}
       />
     );
@@ -77,6 +58,7 @@ export default function NayaApp() {
         busy={app.busy || app.loading}
         error={app.error}
         onSubmit={app.createAccount}
+        onDemo={() => app.enterLocalPreview()}
       />
     );
   if (app.passwordRecovery && app.session)
@@ -87,7 +69,7 @@ export default function NayaApp() {
         onSubmit={app.completePasswordReset}
       />
     );
-  if (!app.session)
+  if (!app.session || app.pathname === "/login")
     return (
       <AuthScreen
         email={app.authEmail}
@@ -100,6 +82,7 @@ export default function NayaApp() {
         notice={app.signupNotice}
         onGoogle={() => app.handleGoogleAuth()}
         onForgotPassword={app.sendPasswordReset}
+        onDemo={(role) => app.enterLocalPreview(role)}
       />
     );
   if (
@@ -111,7 +94,7 @@ export default function NayaApp() {
     return (
       <main className="admin-app-redirect">
         <span className="eyebrow">SEPARATE OPERATIONS APP</span>
-        <h1>Naya Admin has its own workspace.</h1>
+        <h1>GoShop Admin has its own workspace.</h1>
         <p>
           Continue to the restricted operations console and sign in with your
           operator account.
@@ -128,18 +111,64 @@ export default function NayaApp() {
       </main>
     );
 
+  const householdPageCopy: Record<string, { title: string; description: string }> = {
+    Overview: {
+      title: "A little more room to breathe.",
+      description: "One thoughtful place for the things that keep home moving.",
+    },
+    Analytics: {
+      title: "Spending and activity",
+      description: "A clear view of confirmed spending, commitments, and shopping activity.",
+    },
+    "Shopping requests": {
+      title: "Shopping requests",
+      description: "Follow each list from draft through vendor quotes and order status.",
+    },
+    "Household budget": {
+      title: "Household budget",
+      description: "Set a monthly target and track confirmed spending against it.",
+    },
+    "Family calendar": {
+      title: "Family calendar",
+      description: "Keep household events and shopping plans in one place.",
+    },
+    "Meal plans": {
+      title: "Meal plans",
+      description: "Plan meals and prepare for your next grocery request.",
+    },
+    "Bills & utilities": {
+      title: "Bills & utilities",
+      description: "Track due dates and expected household costs.",
+    },
+    Documents: {
+      title: "Documents",
+      description: "Keep a simple list of important household files.",
+    },
+    Settings: {
+      title: "Plan and Flex readiness",
+      description: "Review your household plan and GoShop Flex availability.",
+    },
+  };
   const pageTitle =
     app.role === "household"
-      ? "A little more room to breathe."
+      ? householdPageCopy[app.tab]?.title ?? app.tab
       : app.role === "vendor"
-        ? "Your shop, running smoothly."
-        : "Naya operations, at a glance.";
+        ? app.tab === "Overview"
+          ? "Your shop, running smoothly."
+          : app.tab
+        : app.tab === "Overview"
+          ? "GoShop operations, at a glance."
+          : app.tab;
   const pageDescription =
     app.role === "household"
-      ? "One thoughtful place for the things that keep home moving."
+      ? householdPageCopy[app.tab]?.description ?? "Household workspace"
       : app.role === "vendor"
-        ? "See real household requests and send a clear, itemized quote."
-        : "Review live orders, vendor applications, disputes, and payment states.";
+        ? app.tab === "Overview"
+          ? "See real household requests and send a clear, itemized quote."
+          : `Manage ${app.tab.toLowerCase()} in your vendor workspace.`
+        : app.tab === "Overview"
+          ? "Review live orders, vendor applications, disputes, and payment states."
+          : `Review ${app.tab.toLowerCase()} in the restricted operations workspace.`;
 
   return (
     <WorkspaceFrame
@@ -206,7 +235,7 @@ export default function NayaApp() {
             <span className="eyebrow">VENDOR VERIFICATION</span>
             <h2>Your application is in review</h2>
             <p>
-              Naya will verify your business before sending you household
+              GoShop will verify your business before sending you household
               requests. You can close this page; we’ll update your account when
               review is complete.
             </p>
@@ -233,8 +262,14 @@ export default function NayaApp() {
         (app.role === "household" && app.hasHousehold)) && (
         <>
           {app.role === "household" ? (
-            <HouseholdDashboard
+            <HouseholdWorkspacePages
+              key={app.localMode ? "local-demo" : app.session.user.id}
+              tab={app.tab}
+              setTab={app.setTab}
               loading={app.loading}
+              localMode={app.localMode}
+              householdKey={app.localMode ? "local-demo" : app.session.user.id}
+              householdName={app.activeHouseholdName}
               requests={app.requests}
               quotes={app.quotes}
               orders={app.orders}
@@ -242,10 +277,32 @@ export default function NayaApp() {
               onUpload={() => app.listUploadRef.current?.click()}
               onVoice={app.startVoiceNote}
               onAccept={app.acceptQuote}
+              onReject={app.rejectQuote}
               onConfirm={app.confirmDelivery}
               onBasketDecision={app.decideBasketChange}
               busy={app.busy}
-              householdName={app.activeHouseholdName}
+            />
+          ) : app.role === "vendor" && app.tab !== "Overview" ? (
+            <WorkspaceTabPage
+              role="vendor"
+              tab={app.tab}
+              localMode={app.localMode}
+              loading={app.loading}
+              requests={app.requests}
+              orders={app.orders}
+              vendors={app.adminVendors}
+              disputes={app.adminDisputes}
+              busy={app.busy}
+              onQuote={(request) => {
+                app.setSelectedRequest(request);
+                app.setQuoteLinePrices({});
+                app.setQuoteUnavailable({});
+                app.setQuoteEta("");
+                app.setQuoteMessage("");
+              }}
+              onStatus={app.updateOrderStatus}
+              onVerify={app.verifyVendor}
+              onResolve={app.resolveDispute}
             />
           ) : app.role === "vendor" ? (
             <VendorDashboard
@@ -264,6 +321,22 @@ export default function NayaApp() {
                 app.setQuoteEta("");
                 app.setQuoteMessage("");
               }}
+            />
+          ) : app.role === "admin" && app.tab !== "Overview" ? (
+            <WorkspaceTabPage
+              role="admin"
+              tab={app.tab}
+              localMode={app.localMode}
+              loading={app.loading}
+              requests={app.requests}
+              orders={app.orders}
+              vendors={app.adminVendors}
+              disputes={app.adminDisputes}
+              busy={app.busy}
+              onQuote={() => {}}
+              onStatus={app.updateOrderStatus}
+              onVerify={app.verifyVendor}
+              onResolve={app.resolveDispute}
             />
           ) : (
             <AdminDashboard

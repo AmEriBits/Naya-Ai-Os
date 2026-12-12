@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import GoShopBrand from "@/components/ui/goshop-brand";
 
 export default function LandingFooter({ onStart }: { onStart: () => void }) {
   return (
@@ -7,11 +8,7 @@ export default function LandingFooter({ onStart }: { onStart: () => void }) {
         <div className="landing-site-footer-main">
           <div className="landing-site-footer-about">
             <a href="/" className="brand">
-              <span className="brand-mark">n</span>
-              <span>
-                naya<span className="brand-period">.</span>
-                <small>HOUSEHOLD OS</small>
-              </span>
+              <GoShopBrand />
             </a>
             <p>
               Thoughtful coordination for the everyday rhythms of home —
@@ -22,7 +19,7 @@ export default function LandingFooter({ onStart }: { onStart: () => void }) {
               className="landing-site-footer-cta"
               onClick={onStart}
             >
-              Explore Naya <ArrowRight size={15} />
+              Explore GoShop <ArrowRight size={15} />
             </button>
           </div>
           <nav
@@ -33,7 +30,7 @@ export default function LandingFooter({ onStart }: { onStart: () => void }) {
               <h3>Discover</h3>
               <a href="/#capabilities">Capabilities</a>
               <a href="/#how-it-works">How it works</a>
-              <a href="/#naya-ai">Naya AI</a>
+              <a href="/#goshop-ai">GoShop AI</a>
             </div>
             <div>
               <h3>For everyone</h3>
@@ -47,13 +44,13 @@ export default function LandingFooter({ onStart }: { onStart: () => void }) {
                 Open the app <ArrowRight size={13} />
               </button>
               <a href="/#how-it-works">Our process</a>
-              <a href="/#naya-ai">Your household concierge</a>
+              <a href="/#goshop-ai">Your household concierge</a>
             </div>
           </nav>
         </div>
         <div className="landing-site-footer-bottom">
           <span>
-            © {new Date().getFullYear()} Naya. Made for the everyday rhythms of
+            © {new Date().getFullYear()} GoShop. Made for the everyday rhythms of
             home.
           </span>
           <a

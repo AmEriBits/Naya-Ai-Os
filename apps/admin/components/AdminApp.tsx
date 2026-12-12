@@ -6,18 +6,7 @@ import { supabase } from "@/app/lib/supabase";
 import { adminDemoData } from "@/app/lib/demo-data";
 import useAdminConsole from "@/app/hooks/useAdminConsole";
 import AdminDashboard from "@/components/admin-dashboard";
-
-function AdminBrand() {
-  return (
-    <a className="admin-brand" href="/">
-      <span className="admin-brand-mark">n</span>
-      <strong>
-        naya<em>.</em>
-        <small>OPERATIONS</small>
-      </strong>
-    </a>
-  );
-}
+import AdminBrand from "@/components/admin-brand";
 
 export default function AdminApp() {
   const [demoMode, setDemoMode] = useState(false);
@@ -91,7 +80,7 @@ export default function AdminApp() {
         </header>
         <section className="admin-auth">
           <span className="admin-eyebrow">RESTRICTED OPERATOR ACCESS</span>
-          <h1>Sign in to Naya operations.</h1>
+          <h1>Sign in to GoShop operations.</h1>
           <p>
             Admin access is assigned by an authorized operator. It cannot be
             self-granted.
@@ -146,7 +135,7 @@ export default function AdminApp() {
           <ShieldCheck size={24} />
           <h1>Admin access is not assigned</h1>
           <p>
-            Ask an authorized Naya operator to grant admin membership. This
+            Ask an authorized GoShop operator to grant admin membership. This
             account cannot grant itself access.
           </p>
           {error && (

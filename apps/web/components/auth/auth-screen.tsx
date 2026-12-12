@@ -3,10 +3,13 @@ import type { FormEvent } from "react";
 import {
   ArrowRight,
   Globe2,
+  Home,
   LoaderCircle,
   ShieldCheck,
   Sparkles,
+  Store,
 } from "lucide-react";
+import GoShopBrand from "@/components/ui/goshop-brand";
 
 export default function AuthScreen({
   email,
@@ -19,6 +22,7 @@ export default function AuthScreen({
   notice,
   onGoogle,
   onForgotPassword,
+  onDemo,
 }: {
   email: string;
   setEmail: (v: string) => void;
@@ -30,16 +34,13 @@ export default function AuthScreen({
   notice: string;
   onGoogle: () => void;
   onForgotPassword: () => void;
+  onDemo: (role?: "household" | "vendor") => void;
 }) {
   return (
     <div className="auth-screen">
       <div className="auth-side">
         <a href="#top" className="brand">
-          <span className="brand-mark">n</span>
-          <span>
-            naya<span className="brand-period">.</span>
-            <small>HOUSEHOLD OS</small>
-          </span>
+          <GoShopBrand />
         </a>
         <div className="auth-message">
           <span className="eyebrow">A LITTLE MORE ROOM TO BREATHE</span>
@@ -71,7 +72,19 @@ export default function AuthScreen({
         <div className="auth-form-wrap">
           <span className="eyebrow">WELCOME BACK</span>
           <h2>Good to see you.</h2>
-          <p>Sign in to your Naya workspace.</p>
+          <p>Sign in to your GoShop workspace or open the demo.</p>
+          <div className="auth-workspace-actions" role="group" aria-label="Choose a workspace">
+            <button type="button" onClick={() => onDemo("household")} disabled={busy}>
+              <span className="auth-workspace-icon"><Home size={19} /></span>
+              <span>Household</span>
+              <small>Sign in as a household</small>
+            </button>
+            <button type="button" onClick={() => onDemo("vendor")} disabled={busy}>
+              <span className="auth-workspace-icon"><Store size={19} /></span>
+              <span>Vendor</span>
+              <small>Sign in as a vendor</small>
+            </button>
+          </div>
           {notice && <div className="notice notice-success">{notice}</div>}
           {error && <div className="notice notice-error">{error}</div>}
           <form onSubmit={onSubmit}>
@@ -129,10 +142,18 @@ export default function AuthScreen({
             <Globe2 size={16} /> Continue with Google
           </button>
           <p className="auth-invite-note">
-            New to Naya? <a href="/signup">Create an account</a>
+            New to GoShop? <a href="/signup">Create an account</a>
           </p>
+          <button
+            className="button button-light auth-demo"
+            type="button"
+            onClick={() => onDemo()}
+            disabled={busy}
+          >
+            <Sparkles size={16} /> Explore the investor demo
+          </button>
           <div className="auth-security">
-            <ShieldCheck size={15} /> Secured by your private Naya workspace
+            <ShieldCheck size={15} /> Secured by your private GoShop workspace
           </div>
         </div>
       </div>

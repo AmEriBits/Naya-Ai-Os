@@ -44,10 +44,10 @@ export type LocalStore = {
   disputes: Record<string, any>[];
 };
 
-export const localStoreKey = "naya-local-workspace-v1";
-export const localPreviewKey = "naya-local-preview";
+export const localStoreKey = "goshop-local-workspace-v1";
+export const localPreviewKey = "goshop-local-preview";
 export const localSession = {
-  user: { id: "naya-local-preview", email: "preview@naya.local" },
+  user: { id: "goshop-local-preview", email: "preview@goshop.local" },
 } as Session;
 
 export const emptyLocalStore = (): LocalStore => ({

@@ -6,19 +6,23 @@ import {
   Home,
   LoaderCircle,
   ShieldCheck,
+  Sparkles,
   Store,
 } from "lucide-react";
 
 import type { SignupDraft } from "@/app/types/onboarding";
+import GoShopBrand from "@/components/ui/goshop-brand";
 
 export default function SignupScreen({
   busy,
   error,
   onSubmit,
+  onDemo,
 }: {
   busy: boolean;
   error: string;
   onSubmit: (draft: SignupDraft) => void;
+  onDemo: () => void;
 }) {
   const [role, setRole] = useState<SignupDraft["role"]>("household");
   const [email, setEmail] = useState("");
@@ -60,11 +64,7 @@ export default function SignupScreen({
     <div className="auth-screen">
       <div className="auth-side">
         <a href="/" className="brand">
-          <span className="brand-mark">n</span>
-          <span>
-            naya<span className="brand-period">.</span>
-            <small>HOUSEHOLD OS</small>
-          </span>
+          <GoShopBrand />
         </a>
         <div className="auth-message">
           <span className="eyebrow">A THOUGHTFUL PLACE TO BEGIN</span>
@@ -86,10 +86,7 @@ export default function SignupScreen({
         <div className="auth-form-wrap signup-form-wrap">
           <span className="eyebrow">CREATE YOUR ACCOUNT</span>
           <h2>Let’s get started.</h2>
-          <p>
-            Choose how you’ll use Naya. You can sign in after creating an
-            account.
-          </p>
+          <p>Choose how you’ll use GoShop, or open the seeded demo.</p>
           <div
             className="signup-role-options"
             role="group"
@@ -254,6 +251,13 @@ export default function SignupScreen({
           <p className="auth-invite-note">
             Already have an account? <a href="/login">Sign in</a>
           </p>
+          <button
+            className="button button-light auth-demo"
+            type="button"
+            onClick={() => onDemo()}
+          >
+            <Sparkles size={16} /> Explore the investor demo
+          </button>
           <div className="auth-security">
             <ShieldCheck size={15} /> Household addresses are collected after
             sign-in.

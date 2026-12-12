@@ -23,6 +23,7 @@ import {
   Truck,
   Wallet,
 } from "lucide-react";
+import GoShopBrand from "@/components/ui/goshop-brand";
 
 import type { LucideIcon } from "lucide-react";
 
@@ -127,7 +128,7 @@ export default function WorkspaceFrame({
       : role === "vendor"
         ? vendorName ||
           (hasVendorProfile ? "Vendor workspace" : "Vendor application")
-        : "Naya operations";
+        : "GoShop operations";
   const workspaceSubtitle =
     role === "household"
       ? "Household workspace"
@@ -153,11 +154,7 @@ export default function WorkspaceFrame({
     <div className="app-shell">
       <aside className="sidebar">
         <a href="/" className="brand">
-          <span className="brand-mark">n</span>
-          <span>
-            naya<span className="brand-period">.</span>
-            <small>HOUSEHOLD OS</small>
-          </span>
+          <GoShopBrand tone="dark" compact />
         </a>
         <div className="workspace-control">
           {canSwitchWorkspaces ? (
@@ -217,7 +214,7 @@ export default function WorkspaceFrame({
                   <span className="workspace-menu-label">
                     Apply as a vendor
                   </span>
-                  <span className="workspace-menu-current">Join Naya</span>
+                  <span className="workspace-menu-current">Join GoShop</span>
                 </button>
               )}
             </div>
@@ -248,7 +245,7 @@ export default function WorkspaceFrame({
             <div className="nav-label nav-label-spaced">YOUR HOME</div>
             <nav className="side-nav">
               <button
-                className="nav-item"
+                className={`nav-item ${tab === "Meal plans" ? "active" : ""}`}
                 onClick={() => setTab("Meal plans")}
                 aria-label="Meal plans"
                 title="Meal plans"
@@ -258,7 +255,7 @@ export default function WorkspaceFrame({
                 <span className="soon-dot" />
               </button>
               <button
-                className="nav-item"
+                className={`nav-item ${tab === "Bills & utilities" ? "active" : ""}`}
                 onClick={() => setTab("Bills & utilities")}
                 aria-label="Bills & utilities"
                 title="Bills & utilities"
@@ -267,7 +264,7 @@ export default function WorkspaceFrame({
                 <span>Bills & utilities</span>
               </button>
               <button
-                className="nav-item"
+                className={`nav-item ${tab === "Documents" ? "active" : ""}`}
                 onClick={() => setTab("Documents")}
                 aria-label="Documents"
                 title="Documents"
@@ -284,13 +281,13 @@ export default function WorkspaceFrame({
               <MessageCircle size={17} />
             </div>
             <strong>Need a hand?</strong>
-            <p>Your Naya concierge is one message away.</p>
+            <p>Your GoShop concierge is one message away.</p>
             <button onClick={() => setTab("Support")}>
-              Talk to Naya <ArrowUpRight size={14} />
+              Talk to GoShop <ArrowUpRight size={14} />
             </button>
           </div>
           <button
-            className="nav-item settings-item"
+            className={`nav-item settings-item ${tab === "Settings" ? "active" : ""}`}
             onClick={() => setTab("Settings")}
             aria-label="Settings"
             title="Settings"
@@ -317,7 +314,7 @@ export default function WorkspaceFrame({
             <strong>{tab}</strong>
           </div>
           <div className="top-actions">
-            {localMode && <span className="preview-badge">LOCAL PREVIEW</span>}
+            {localMode && <span className="preview-badge">DEMO DATA</span>}
             <button
               className="icon-button notification-button"
               aria-label="Notifications"
@@ -327,7 +324,8 @@ export default function WorkspaceFrame({
             </button>
             <button
               className="button button-light top-sign-out"
-              onClick={onSignOut}
+              type="button"
+              onClick={() => onSignOut()}
             >
               <LogOut size={15} /> Sign out
             </button>
@@ -364,8 +362,8 @@ export default function WorkspaceFrame({
           </div>
           {localMode && (
             <div className="preview-notice">
-              <ShieldCheck size={15} /> Local preview mode: data stays in this
-              browser. No AI service, payment processing, or other users are
+              <ShieldCheck size={15} /> GoShop demo: seeded data stays in this
+              browser. No real account, payment, AI service, or other users are
               connected.
             </div>
           )}

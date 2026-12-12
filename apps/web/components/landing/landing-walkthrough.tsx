@@ -18,7 +18,7 @@ const walkthroughSteps = [
   {
     label: "01 / YOUR LIST",
     title: "Start with what home needs.",
-    body: "Share a quick list, a voice note, or a budget. Naya helps organize it for your review.",
+    body: "Share a quick list, a voice note, or a budget. GoShop helps organize it for your review.",
     icon: ShoppingBasket,
     status: "Grocery request draft",
     items: ["Rice · 5kg", "Fresh tomatoes · 1 basket", "Eggs · 1 crate"],
@@ -127,7 +127,7 @@ export default function LandingWalkthrough() {
               <span>
                 <Play size={16} fill="currentColor" />
               </span>{" "}
-              Play the Naya walkthrough <ArrowRight size={16} />
+              Play the GoShop walkthrough <ArrowRight size={16} />
             </button>
             <small>
               Illustrative product preview · no payment or fulfilment
@@ -137,13 +137,13 @@ export default function LandingWalkthrough() {
             className="landing-walkthrough-preview"
             type="button"
             onClick={startWalkthrough}
-            aria-label="Play the Naya product walkthrough"
+            aria-label="Play the GoShop product walkthrough"
           >
             <div className="walkthrough-preview-top">
               <span />
               <span />
               <span />
-              <b>NAYA · HOUSEHOLD OVERVIEW</b>
+              <b>GOSHOP · HOUSEHOLD OVERVIEW</b>
             </div>
             <div className="walkthrough-preview-body">
               <div className="walkthrough-preview-heading">
@@ -199,7 +199,7 @@ export default function LandingWalkthrough() {
           >
             <header className="walkthrough-modal-header">
               <div>
-                <span className="eyebrow">NAYA PRODUCT WALKTHROUGH</span>
+                <span className="eyebrow">GOSHOP PRODUCT WALKTHROUGH</span>
                 <h2 id="walkthrough-title">A calmer way to run a home.</h2>
               </div>
               <button
@@ -228,7 +228,7 @@ export default function LandingWalkthrough() {
                   <p>{currentStep.body}</p>
                 </div>
                 <div className="walkthrough-screen-card">
-                  <span>YOUR NAYA UPDATE</span>
+                  <span>YOUR GOSHOP UPDATE</span>
                   <strong>{currentStep.status}</strong>
                   <ul>
                     {currentStep.items.map((item) => (

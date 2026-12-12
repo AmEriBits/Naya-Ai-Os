@@ -7,7 +7,7 @@ export default function ThemeToggle() {
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
-    const enabled = window.localStorage.getItem("naya-theme") === "dark";
+    const enabled = window.localStorage.getItem("goshop-theme") === "dark";
     setDarkMode(enabled);
     document.documentElement.dataset.theme = enabled ? "dark" : "light";
   }, []);
@@ -16,7 +16,7 @@ export default function ThemeToggle() {
     const next = !darkMode;
     setDarkMode(next);
     document.documentElement.dataset.theme = next ? "dark" : "light";
-    window.localStorage.setItem("naya-theme", next ? "dark" : "light");
+    window.localStorage.setItem("goshop-theme", next ? "dark" : "light");
   }
 
   return (
