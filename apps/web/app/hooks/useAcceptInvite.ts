@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import { supabase } from "@/app/lib/supabase";
+import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
+import { firebaseAuth } from "@/app/lib/firebase";
 
 type InviteStatus = "checking" | "ready" | "saving" | "invalid";
 
@@ -12,57 +13,40 @@ export default function useAcceptInvite() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [actionCode, setActionCode] = useState("");
 
   useEffect(() => {
-    const client = supabase;
-    if (!client) {
-      setError("Invite setup is not connected to Supabase.");
+    if (!firebaseAuth) {
+      setError("Firebase Authentication is not configured for GoShop.");
       setStatus("invalid");
       return;
     }
-    const auth = client.auth;
-
-    let active = true;
-    const {
-      data: { subscription },
-    } = auth.onAuthStateChange((_event, session) => {
-      if (!active || !session) return;
-      setEmail(session.user.email ?? "");
-      setError("");
-      setStatus("ready");
-    });
-
-    async function checkInviteSession() {
-      const { data, error: sessionError } = await auth.getSession();
-      if (!active) return;
-      if (sessionError) {
-        setError(sessionError.message);
-        setStatus("invalid");
-        return;
-      }
-      if (!data.session) {
-        setError(
-          "This invitation link is invalid or expired. Ask your GoShop operator to send a new one.",
-        );
-        setStatus("invalid");
-        return;
-      }
-
-      setEmail(data.session.user.email ?? "");
-      setStatus("ready");
+    const code = new URLSearchParams(window.location.search).get("oobCode");
+    if (!code) {
+      setError("This invitation link is invalid or expired. Ask your GoShop operator to send a new one.");
+      setStatus("invalid");
+      return;
     }
-
-    void checkInviteSession();
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
+    let active = true;
+    verifyPasswordResetCode(firebaseAuth, code)
+      .then((inviteEmail) => {
+        if (!active) return;
+        setActionCode(code);
+        setEmail(inviteEmail);
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!active) return;
+        setError("This invitation link is invalid or expired. Ask your GoShop operator to send a new one.");
+        setStatus("invalid");
+      });
+    return () => { active = false; };
   }, []);
 
   async function setInvitePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) {
-      setError("Invite setup is not connected to Supabase.");
+    if (!firebaseAuth || !actionCode) {
+      setError("This invitation link is invalid or expired. Ask your GoShop operator to send a new one.");
       setStatus("invalid");
       return;
     }
@@ -77,14 +61,15 @@ export default function useAcceptInvite() {
 
     setStatus("saving");
     setError("");
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    if (updateError) {
-      setError(updateError.message);
+    try {
+      await confirmPasswordReset(firebaseAuth, actionCode, password);
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : "Password could not be set.");
       setStatus("ready");
       return;
     }
 
-    router.replace("/app/household");
+    router.replace("/login");
   }
 
   return {

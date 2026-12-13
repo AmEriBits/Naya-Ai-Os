@@ -7,7 +7,8 @@ import helmet from "helmet";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
+  app.setGlobalPrefix("api");
   const config = app.get(ConfigService);
   const origins = config
     .getOrThrow<string>("CORS_ORIGINS")
@@ -22,7 +23,7 @@ async function bootstrap() {
   const swagger = new DocumentBuilder()
     .setTitle("GoShop API")
     .setDescription("GoShop modular-monolith platform API")
-    .setVersion("0.1.0")
+    .setVersion("1.0.0")
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, swagger);

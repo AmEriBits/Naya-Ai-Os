@@ -4,6 +4,7 @@ export type PricingPlan = {
   id: string;
   name: string;
   price: string;
+  proposedFlexCeiling: string;
   tagline: string;
   teaserFeature: string;
   audience: string;
@@ -19,6 +20,7 @@ export const pricingPlans: PricingPlan[] = [
     id: "just-basket",
     name: "Just Basket",
     price: "₦0",
+    proposedFlexCeiling: "Not included",
     tagline: "A smarter way to start your market run.",
     teaserFeature: "AI list help and clearer vendor quotes.",
     audience: "For occasional shoppers who want clear vendor offers.",
@@ -40,6 +42,7 @@ export const pricingPlans: PricingPlan[] = [
     id: "goshop-household",
     name: "GoShop Household",
     price: "₦2,000",
+    proposedFlexCeiling: "Up to ₦25,000 / month",
     tagline: "Make the weekly shop work better for everyone at home.",
     teaserFeature: "Budget-aware meal and shopping plans.",
     audience: "For households building calmer, more consistent routines.",
@@ -63,6 +66,7 @@ export const pricingPlans: PricingPlan[] = [
     id: "goshop-household-pro",
     name: "GoShop Household Pro",
     price: "₦3,500",
+    proposedFlexCeiling: "Up to ₦75,000 / month",
     tagline: "A more proactive household, with useful intelligence behind it.",
     teaserFeature: "Predictive shopping and price intelligence.",
     audience: "For busy families who want to plan ahead and make informed choices.",
@@ -91,6 +95,7 @@ export const pricingPlans: PricingPlan[] = [
     id: "goshop-elite",
     name: "GoShop Elite",
     price: "₦5,000",
+    proposedFlexCeiling: "Up to ₦150,000 / month",
     tagline: "Your vision of an AI chief of staff for the home.",
     teaserFeature: "A more personal AI for the whole household.",
     audience: "For households coordinating many people, plans, and responsibilities.",
@@ -116,6 +121,20 @@ export const pricingPlans: PricingPlan[] = [
 ];
 
 export const pricingComparison = [
+  {
+    title: "GoShop Flex / Pay Month End",
+    rows: [
+      {
+        feature: "Proposed monthly plan ceiling*",
+        values: ["not-included", "planned", "planned", "planned"],
+        customValues: ["Not included", "Up to ₦25,000", "Up to ₦75,000", "Up to ₦150,000"],
+      },
+      {
+        feature: "Personal credit assessment and approval",
+        values: ["not-live", "not-live", "not-live", "not-live"],
+      },
+    ],
+  },
   {
     title: "Shopping with clarity",
     rows: [
@@ -201,5 +220,5 @@ export const pricingComparison = [
   },
 ] satisfies {
   title: string;
-  rows: { feature: string; values: PricingFeatureStatus[] }[];
+  rows: { feature: string; values: PricingFeatureStatus[]; customValues?: string[] }[];
 }[];

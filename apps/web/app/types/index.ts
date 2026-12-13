@@ -1,7 +1,13 @@
-import type { Session } from "@supabase/supabase-js";
 import type { Quote, ShoppingRequest } from "@/app/lib/supabase";
 
 export type Role = "household" | "vendor" | "admin";
+export type AppSession = {
+  user: {
+    id: string;
+    email: string | null;
+    user_metadata?: Record<string, any>;
+  };
+};
 export type ParsedItem = {
   item_name: string;
   quantity: number;
@@ -48,7 +54,7 @@ export const localStoreKey = "goshop-local-workspace-v1";
 export const localPreviewKey = "goshop-local-preview";
 export const localSession = {
   user: { id: "goshop-local-preview", email: "preview@goshop.local" },
-} as Session;
+} as AppSession;
 
 export const emptyLocalStore = (): LocalStore => ({
   household: null,

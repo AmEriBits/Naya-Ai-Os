@@ -220,7 +220,7 @@ export default function LandingHouseholdStories() {
           </button>
         </div>
         <p className="household-stories-caption">
-          Scenarios demonstrate GoShop’s current workflow and planned roadmap;
+          Scenarios show GoShop’s current workflow and planned roadmap;
           they do not represent actual customer results.
         </p>
       </div>

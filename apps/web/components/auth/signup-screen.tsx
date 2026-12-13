@@ -6,7 +6,6 @@ import {
   Home,
   LoaderCircle,
   ShieldCheck,
-  Sparkles,
   Store,
 } from "lucide-react";
 
@@ -17,14 +16,16 @@ export default function SignupScreen({
   busy,
   error,
   onSubmit,
-  onDemo,
+  defaultRole,
+  workspaceConfigured,
 }: {
   busy: boolean;
   error: string;
   onSubmit: (draft: SignupDraft) => void;
-  onDemo: () => void;
+  defaultRole: SignupDraft["role"];
+  workspaceConfigured: boolean;
 }) {
-  const [role, setRole] = useState<SignupDraft["role"]>("household");
+  const [role, setRole] = useState<SignupDraft["role"]>(defaultRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [householdName, setHouseholdName] = useState("");
@@ -86,7 +87,7 @@ export default function SignupScreen({
         <div className="auth-form-wrap signup-form-wrap">
           <span className="eyebrow">CREATE YOUR ACCOUNT</span>
           <h2>Let’s get started.</h2>
-          <p>Choose how you’ll use GoShop, or open the seeded demo.</p>
+          <p>Choose the account type that matches how you’ll use GoShop.</p>
           <div
             className="signup-role-options"
             role="group"
@@ -109,6 +110,13 @@ export default function SignupScreen({
               <Store size={17} /> Vendor
             </button>
           </div>
+          {!workspaceConfigured && (
+            <div className="notice notice-error">
+              Account creation is paused until the Supabase publishable key is
+              configured. No partial Firebase account will be created before
+              the real workspace database is connected.
+            </div>
+          )}
           {error && <div className="notice notice-error">{error}</div>}
           <form onSubmit={submit}>
             {role === "household" ? (
@@ -242,7 +250,7 @@ export default function SignupScreen({
             <button
               className="button button-primary auth-submit"
               type="submit"
-              disabled={busy}
+              disabled={busy || !workspaceConfigured}
             >
               {busy ? <LoaderCircle className="spin" size={16} /> : null}
               Create account <ArrowRight size={16} />
@@ -251,13 +259,6 @@ export default function SignupScreen({
           <p className="auth-invite-note">
             Already have an account? <a href="/login">Sign in</a>
           </p>
-          <button
-            className="button button-light auth-demo"
-            type="button"
-            onClick={() => onDemo()}
-          >
-            <Sparkles size={16} /> Explore the investor demo
-          </button>
           <div className="auth-security">
             <ShieldCheck size={15} /> Household addresses are collected after
             sign-in.

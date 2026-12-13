@@ -3,5 +3,9 @@ project_id = "naya-os"
 [auth]
 enable_signup = true
 
+[auth.third_party.firebase]
+enabled = true
+project_id = "goshop-dev-1234"
+
 [functions.interpret-shopping-list]
-verify_jwt = false
+verify_jwt = true

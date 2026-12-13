@@ -15,4 +15,4 @@ WORKDIR /app
 COPY --from=build /app .
 EXPOSE 3002
 
-CMD ["sh", "-c", "pnpm --filter @naya/api prisma:migrate && pnpm --filter @naya/api start"]
+CMD ["pnpm", "--filter", "@naya/api", "start"]

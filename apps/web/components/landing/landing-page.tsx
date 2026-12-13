@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   ArrowRight,
@@ -8,6 +8,8 @@ import {
   CreditCard,
   Home,
   Leaf,
+  Pause,
+  Play,
   ShieldCheck,
   ShoppingBasket,
   Sparkles,
@@ -36,6 +38,9 @@ export default function LandingPage({
   startLabel: string;
 }) {
   const landingRef = useRef<HTMLDivElement>(null);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const [heroVideoPlaying, setHeroVideoPlaying] = useState(true);
+  const [heroVideoReady, setHeroVideoReady] = useState(false);
 
   useEffect(() => {
     const root = landingRef.current;
@@ -59,6 +64,39 @@ export default function LandingPage({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduceMotion.matches) {
+      video.pause();
+      setHeroVideoPlaying(false);
+    }
+    const pauseForReducedMotion = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        video.pause();
+        setHeroVideoPlaying(false);
+      }
+    };
+    reduceMotion.addEventListener("change", pauseForReducedMotion);
+    return () => reduceMotion.removeEventListener("change", pauseForReducedMotion);
+  }, []);
+
+  const toggleHeroVideo = () => {
+    const video = heroVideoRef.current;
+    if (!heroVideoReady || !video) {
+      setHeroVideoPlaying((playing) => !playing);
+      return;
+    }
+    if (video.paused) {
+      void video.play().catch(() => setHeroVideoPlaying(false));
+      setHeroVideoPlaying(true);
+    } else {
+      video.pause();
+      setHeroVideoPlaying(false);
+    }
+  };
+
   return (
     <div ref={landingRef} className="landing-page">
       <LandingNav
@@ -69,6 +107,46 @@ export default function LandingPage({
       />
       <main>
         <section className="landing-hero" data-nav-surface="#163b35">
+          <div className="landing-hero-video" aria-hidden="true">
+            <video
+              ref={heroVideoRef}
+              className={heroVideoReady ? "is-ready" : ""}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              onCanPlay={() => setHeroVideoReady(true)}
+              onError={() => setHeroVideoReady(false)}
+              onPlay={() => setHeroVideoPlaying(true)}
+              onPause={() => setHeroVideoPlaying(false)}
+            >
+              <source src="/videos/goshop-household-walkthrough.mp4" type="video/mp4" />
+            </video>
+            <div className={`landing-hero-story${heroVideoPlaying ? " is-playing" : " is-paused"}${heroVideoReady ? " has-video" : ""}`}>
+              <div className="landing-story-orbit" />
+              <article className="landing-story-scene scene-payday">
+                <span>01 · PAYDAY</span><strong>Income received</strong><small>Set a grocery budget for the week</small>
+              </article>
+              <article className="landing-story-scene scene-plan">
+                <span>02 · HOUSEHOLD AI</span><strong>Plan around real life</strong><small>Meals, preferences, and budget in one place</small>
+              </article>
+              <article className="landing-story-scene scene-list">
+                <span>03 · SHOPPING LIST</span><strong>Review what home needs</strong><small>Rice · tomatoes · eggs · cooking oil</small>
+              </article>
+              <article className="landing-story-scene scene-vendors">
+                <span>04 · LOCAL VENDORS</span><strong>Compare itemized quotes</strong><small>Price · availability · delivery estimate</small>
+              </article>
+              <article className="landing-story-scene scene-payment">
+                <span>05 · YOUR CHOICE</span><strong>Choose how to pay</strong><small>Pay now · eligible Flex · Group buying</small>
+              </article>
+              <article className="landing-story-scene scene-delivery">
+                <span>06 · FROM SHOP TO DOOR</span><strong>Follow the order home</strong><small>Updates from accepted quote to delivery</small>
+              </article>
+              <div className="landing-story-caption">Illustrative GoShop household walkthrough</div>
+            </div>
+            <div className="landing-hero-video-shade" />
+          </div>
           <div className="landing-hero-copy">
             <span className="landing-kicker">
               <span /> A calmer way to run a home
@@ -137,6 +215,16 @@ export default function LandingPage({
             <span className="landing-sticker sticker-two">✳</span>
             <span className="landing-caption">Made for the way we live.</span>
           </div>
+          <button
+            className="landing-hero-video-toggle"
+            type="button"
+            onClick={toggleHeroVideo}
+            aria-label={heroVideoPlaying ? "Pause background walkthrough" : "Play background walkthrough"}
+            title={heroVideoPlaying ? "Pause walkthrough" : "Play walkthrough"}
+          >
+            {heroVideoPlaying ? <Pause size={13} /> : <Play size={13} />}
+            <span>{heroVideoPlaying ? "Pause story" : "Play story"}</span>
+          </button>
         </section>
         <section className="landing-how" id="how-it-works">
           <div>
@@ -147,8 +235,8 @@ export default function LandingPage({
               to a clear quote.
             </h2>
             <p>
-              The current pilot supports grocery requests and vendor quotes.
-              Accepting a quote creates an awaiting-payment record only.
+              Compare itemized grocery quotes, then choose Pay now, GoShop
+              Flex / Pay Month End, or GoShop Group buying.
             </p>
           </div>
           <div className="landing-steps">
@@ -171,8 +259,8 @@ export default function LandingPage({
               <span>03</span>
               <h3>Accept a quote</h3>
               <p>
-                Accepting a quote records your choice. Payment and fulfilment
-                are not connected in the pilot.
+                Accept a quote, then choose GoShop Pay now, GoShop Flex / Pay
+                Month End, or GoShop Group buying.
               </p>
             </article>
             <article>
@@ -248,14 +336,14 @@ export default function LandingPage({
           <div>
             <span className="eyebrow">PRIVATE BETA SCOPE</span>
             <h2>
-              Quotes first.
+              A clear quote.
               <br />
-              No payment yet.
+              Your choice of how to pay.
             </h2>
             <p>
-              GoShop is preparing an invite-only grocery request-to-quote pilot.
-              Accepting a quote creates an awaiting_payment order record; no
-              money is collected or held, and shopping does not start.
+              After choosing a vendor, select GoShop Pay now, GoShop Flex / Pay
+              Month End, or GoShop Group buying. Your order progresses after
+              the selected payment method is confirmed.
             </p>
             <ul>
               <li>
@@ -268,7 +356,7 @@ export default function LandingPage({
                 <Check size={15} /> Accept a quote to create an order record
               </li>
               <li>
-                <Clock3 size={15} /> Stop at awaiting_payment
+                <CreditCard size={15} /> Choose a flexible payment method
               </li>
             </ul>
           </div>
@@ -277,7 +365,7 @@ export default function LandingPage({
               <span>
                 <ShieldCheck size={13} /> Pilot order status
               </span>
-              <small>QUOTE-ONLY</small>
+              <small>PAYMENT OPTIONS</small>
             </header>
             <ol>
               <li className="active">
@@ -302,15 +390,15 @@ export default function LandingPage({
               <li>
                 <i />
                 <div>
-                  <b>Awaiting payment integration</b>
-                  <small>No payment collected; no shopping starts</small>
+                  <b>Choose a payment method</b>
+                  <small>Pay now · Flex / Pay Month End · Group buying</small>
                 </div>
               </li>
             </ol>
             <footer>
               <div>
-                <small>ORDER STATUS</small>
-                <b>awaiting_payment</b>
+                <small>NEXT STEP</small>
+                <b>Choose payment method</b>
               </div>
               <Clock3 size={24} />
             </footer>
@@ -440,8 +528,8 @@ export default function LandingPage({
               <div>
                 <h3>Payment status is explicit</h3>
                 <p>
-                  Quote acceptance creates an awaiting_payment record. No
-                  payment partner is connected and no funds are collected.
+                  Select a payment path for each order: GoShop Pay now, GoShop
+                  Flex / Pay Month End, or GoShop Group buying.
                 </p>
               </div>
             </article>
@@ -466,17 +554,15 @@ export default function LandingPage({
             <details open>
               <summary>What can I do in the pilot?</summary>
               <p>
-                Invited households can submit grocery requests and review
-                itemized vendor quotes. Accepting a quote creates an
-                awaiting_payment order record only.
+                Invited households can submit grocery requests, review vendor
+                quotes, and choose a payment method for each order.
               </p>
             </details>
             <details>
               <summary>What happens when I accept a quote?</summary>
               <p>
-                The order is recorded as awaiting_payment. Payment is not
-                connected, no funds are collected or held, and the vendor does
-                not begin shopping or fulfilment.
+                You can choose GoShop Pay now, GoShop Flex / Pay Month End, or
+                GoShop Group buying. Shopping begins after payment is confirmed.
               </p>
             </details>
             <details>
@@ -509,9 +595,8 @@ export default function LandingPage({
             <em>one step at a time.</em>
           </h2>
           <p>
-            The planned invite-only pilot is limited to grocery requests and
-            quotes. Staging checks are not complete; no payment or fulfilment is
-            available yet.
+            Compare itemized grocery quotes, then choose the payment path that
+            fits your household: Pay now, Pay Month End, or Group buying.
           </p>
           <div>
             <button className="button button-primary" onClick={onStart}>
@@ -526,7 +611,7 @@ export default function LandingPage({
               <ShieldCheck size={13} /> Invite-only pilot
             </li>
             <li>
-              <Clock3 size={13} /> No payment connected
+              <CreditCard size={13} /> Flexible ways to pay
             </li>
           </ul>
         </section>

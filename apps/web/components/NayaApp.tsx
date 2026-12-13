@@ -7,7 +7,6 @@ import SignupScreen from "@/components/auth/signup-screen";
 import LandingPage from "@/components/landing/landing-page";
 import PricingPage from "@/components/landing/pricing-page";
 import SetupHousehold from "@/components/onboarding/setup-household";
-import SetupScreen from "@/components/onboarding/setup-screen";
 import VendorOnboarding from "@/components/onboarding/vendor-onboarding";
 import QuoteDialog from "@/components/requests/quote-dialog";
 import ShoppingRequestDialog from "@/components/requests/shopping-request-dialog";
@@ -28,9 +27,9 @@ export default function NayaApp() {
         onStart={
           app.session
             ? () => app.goTo("/app/household")
-            : () => app.enterLocalPreview()
+            : () => app.startSignup("household")
         }
-        startLabel={app.session ? "Open workspace" : "Try the GoShop demo"}
+        startLabel={app.session ? "Open workspace" : "Create an account"}
       />
     );
   if (app.pathname === "/pricing")
@@ -40,16 +39,9 @@ export default function NayaApp() {
         onStart={
           app.session
             ? () => app.goTo("/app/household")
-            : () => app.enterLocalPreview()
+            : () => app.startSignup("household")
         }
-        startLabel={app.session ? "Open workspace" : "Try the GoShop demo"}
-      />
-    );
-  if (!app.session && !app.isConfigured && app.pathname !== "/login")
-    return (
-      <SetupScreen
-        onDemo={() => app.enterLocalPreview()}
-        onBack={() => app.goTo("/")}
+        startLabel={app.session ? "Open workspace" : "Create an account"}
       />
     );
   if (app.pathname === "/signup" && !app.session)
@@ -58,7 +50,8 @@ export default function NayaApp() {
         busy={app.busy || app.loading}
         error={app.error}
         onSubmit={app.createAccount}
-        onDemo={() => app.enterLocalPreview()}
+        defaultRole={app.signupRole}
+        workspaceConfigured={app.accountsConfigured}
       />
     );
   if (app.passwordRecovery && app.session)
@@ -82,7 +75,8 @@ export default function NayaApp() {
         notice={app.signupNotice}
         onGoogle={() => app.handleGoogleAuth()}
         onForgotPassword={app.sendPasswordReset}
-        onDemo={(role) => app.enterLocalPreview(role)}
+        onCreateAccount={app.startSignup}
+        workspaceConfigured={app.accountsConfigured}
       />
     );
   if (
@@ -178,13 +172,8 @@ export default function NayaApp() {
       liveStatus={app.liveStatus}
       sessionEmail={app.session.user.email ?? ""}
       hasVendorProfile={app.hasVendorProfile}
-      availableWorkspaces={app.availableWorkspaces}
-      canApplyAsVendor={app.canApplyAsVendor}
       tab={app.tab}
       setTab={app.setTab}
-      switcherOpen={app.switcherOpen}
-      setSwitcherOpen={app.setSwitcherOpen}
-      switchWorkspace={app.switchWorkspace}
       onSignOut={app.signOut}
       error={app.error}
       clearError={() => app.setError("")}
@@ -206,8 +195,6 @@ export default function NayaApp() {
           setServiceArea={app.setHouseholdServiceArea}
           familySize={app.familySize}
           setFamilySize={app.setFamilySize}
-          localPreview={app.localMode}
-          onSkipLocal={() => app.setSetupState("ready")}
         />
       )}
       {app.setupState === "no-vendor" && app.role === "vendor" && (
@@ -263,12 +250,11 @@ export default function NayaApp() {
         <>
           {app.role === "household" ? (
             <HouseholdWorkspacePages
-              key={app.localMode ? "local-demo" : app.session.user.id}
+              key={app.session.user.id}
               tab={app.tab}
               setTab={app.setTab}
               loading={app.loading}
-              localMode={app.localMode}
-              householdKey={app.localMode ? "local-demo" : app.session.user.id}
+              householdKey={app.session.user.id}
               householdName={app.activeHouseholdName}
               requests={app.requests}
               quotes={app.quotes}
@@ -278,6 +264,7 @@ export default function NayaApp() {
               onVoice={app.startVoiceNote}
               onAccept={app.acceptQuote}
               onReject={app.rejectQuote}
+              onPaymentMethod={app.selectPaymentMethod}
               onConfirm={app.confirmDelivery}
               onBasketDecision={app.decideBasketChange}
               busy={app.busy}
@@ -286,7 +273,6 @@ export default function NayaApp() {
             <WorkspaceTabPage
               role="vendor"
               tab={app.tab}
-              localMode={app.localMode}
               loading={app.loading}
               requests={app.requests}
               orders={app.orders}
@@ -311,7 +297,6 @@ export default function NayaApp() {
               orders={app.orders}
               business={app.vendorName}
               busy={app.busy}
-              localPreview={app.localMode}
               onStatus={app.updateOrderStatus}
               onBasketChange={app.requestBasketChange}
               onQuote={(request) => {
@@ -326,7 +311,6 @@ export default function NayaApp() {
             <WorkspaceTabPage
               role="admin"
               tab={app.tab}
-              localMode={app.localMode}
               loading={app.loading}
               requests={app.requests}
               orders={app.orders}

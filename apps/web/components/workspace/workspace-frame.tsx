@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Bell,
   CalendarDays,
-  ChevronDown,
   ChevronRight,
   CircleHelp,
   CreditCard,
@@ -38,13 +37,8 @@ export default function WorkspaceFrame({
   liveStatus,
   sessionEmail,
   hasVendorProfile,
-  availableWorkspaces,
-  canApplyAsVendor,
   tab,
   setTab,
-  switcherOpen,
-  setSwitcherOpen,
-  switchWorkspace,
   onSignOut,
   error,
   clearError,
@@ -60,13 +54,8 @@ export default function WorkspaceFrame({
   liveStatus: string;
   sessionEmail: string;
   hasVendorProfile: boolean;
-  availableWorkspaces: Role[];
-  canApplyAsVendor: boolean;
   tab: string;
   setTab: (value: string) => void;
-  switcherOpen: boolean;
-  setSwitcherOpen: (value: boolean | ((current: boolean) => boolean)) => void;
-  switchWorkspace: (role: Role) => void;
   onSignOut: () => void;
   error: string;
   clearError: () => void;
@@ -120,8 +109,6 @@ export default function WorkspaceFrame({
       : role === "vendor"
         ? "VENDOR WORKSPACE"
         : "YOUR HOME, IN GOOD HANDS";
-  const canSwitchWorkspaces =
-    availableWorkspaces.length > 1 || canApplyAsVendor;
   const workspaceName =
     role === "household"
       ? "My household"
@@ -146,7 +133,6 @@ export default function WorkspaceFrame({
         <strong>{workspaceName}</strong>
         <small>{workspaceSubtitle}</small>
       </div>
-      {canSwitchWorkspaces && <ChevronDown size={15} />}
     </>
   );
 
@@ -157,68 +143,9 @@ export default function WorkspaceFrame({
           <GoShopBrand tone="dark" compact />
         </a>
         <div className="workspace-control">
-          {canSwitchWorkspaces ? (
-            <button
-              className="workspace-switch"
-              onClick={() => setSwitcherOpen((open) => !open)}
-              aria-expanded={switcherOpen}
-              aria-label={`Switch workspace. Current: ${workspaceName}`}
-              title={workspaceName}
-            >
-              {identity}
-            </button>
-          ) : (
-            <div className="workspace-switch workspace-switch-static">
-              {identity}
-            </div>
-          )}
-          {switcherOpen && canSwitchWorkspaces && (
-            <div className="workspace-menu">
-              {availableWorkspaces.map((workspace) => {
-                const Icon =
-                  workspace === "household"
-                    ? Home
-                    : workspace === "vendor"
-                      ? Store
-                      : ShieldCheck;
-                const label =
-                  workspace === "household"
-                    ? "Household"
-                    : workspace === "vendor"
-                      ? hasVendorProfile || localMode
-                        ? "Vendor workspace"
-                        : "Vendor application"
-                      : "Admin console";
-                return (
-                  <button
-                    key={workspace}
-                    className={
-                      role === workspace ? "workspace-menu-selected" : ""
-                    }
-                    onClick={() => switchWorkspace(workspace)}
-                  >
-                    <Icon size={16} />
-                    <span className="workspace-menu-label">{label}</span>
-                    {role === workspace && (
-                      <span className="workspace-menu-current">Current</span>
-                    )}
-                  </button>
-                );
-              })}
-              {canApplyAsVendor && (
-                <button
-                  className="workspace-menu-apply"
-                  onClick={() => switchWorkspace("vendor")}
-                >
-                  <Store size={16} />
-                  <span className="workspace-menu-label">
-                    Apply as a vendor
-                  </span>
-                  <span className="workspace-menu-current">Join GoShop</span>
-                </button>
-              )}
-            </div>
-          )}
+          <div className="workspace-switch workspace-switch-static">
+            {identity}
+          </div>
         </div>
         <div className="nav-label">WORKSPACE</div>
         <nav className="side-nav">
@@ -314,7 +241,6 @@ export default function WorkspaceFrame({
             <strong>{tab}</strong>
           </div>
           <div className="top-actions">
-            {localMode && <span className="preview-badge">DEMO DATA</span>}
             <button
               className="icon-button notification-button"
               aria-label="Notifications"
@@ -360,13 +286,6 @@ export default function WorkspaceFrame({
               )}
             </div>
           </div>
-          {localMode && (
-            <div className="preview-notice">
-              <ShieldCheck size={15} /> GoShop demo: seeded data stays in this
-              browser. No real account, payment, AI service, or other users are
-              connected.
-            </div>
-          )}
           {error && (
             <div className="notice notice-error">
               <span>{error}</span>

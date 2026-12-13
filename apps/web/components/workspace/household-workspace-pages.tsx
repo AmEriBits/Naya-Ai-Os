@@ -21,7 +21,6 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { money, statusLabel } from "@/app/lib/format";
-import { pricingPlans } from "@/app/lib/pricing-plans";
 import type { Quote, ShoppingRequest } from "@/app/lib/supabase";
 import HouseholdDashboard from "@/components/workspace/household-dashboard";
 
@@ -31,7 +30,6 @@ type Meal = { id: string; day: string; name: string };
 type SavedDocument = { id: string; name: string; addedAt: string };
 type HouseholdData = {
   monthlyBudget: number;
-  planId: string;
   bills: Bill[];
   events: CalendarEvent[];
   meals: Meal[];
@@ -39,26 +37,11 @@ type HouseholdData = {
 };
 
 const dataKey = "goshop-household-dashboard-v1";
-const emptyData = (localMode: boolean): HouseholdData => ({
-  monthlyBudget: localMode ? 280_000 : 0,
-  planId: "pilot",
-  bills: localMode
-    ? [
-        { id: "demo-rent", name: "Rent reserve", category: "Housing", amount: 180_000, dueDate: dateIn(8), paid: false },
-        { id: "demo-power", name: "Electricity", category: "Utilities", amount: 25_000, dueDate: dateIn(4), paid: false },
-        { id: "demo-internet", name: "Internet", category: "Utilities", amount: 12_000, dueDate: dateIn(11), paid: false },
-      ]
-    : [],
-  events: localMode
-    ? [{ id: "demo-market", title: "Market run", date: dateIn(2), time: "10:00" }]
-    : [],
-  meals: localMode
-    ? [
-        { id: "demo-meal-1", day: "Monday", name: "Jollof rice and vegetables" },
-        { id: "demo-meal-2", day: "Tuesday", name: "Beans and plantain" },
-        { id: "demo-meal-3", day: "Wednesday", name: "Yam porridge" },
-      ]
-    : [],
+const emptyData = (): HouseholdData => ({
+  monthlyBudget: 0,
+  bills: [],
+  events: [],
+  meals: [],
   documents: [],
 });
 
@@ -71,8 +54,8 @@ function dateIn(days: number) {
   return `${year}-${month}-${day}`;
 }
 
-function readData(localMode: boolean, storageKey: string): HouseholdData {
-  const defaults = emptyData(localMode);
+function readData(storageKey: string): HouseholdData {
+  const defaults = emptyData();
   try {
     const saved = localStorage.getItem(storageKey);
     return saved ? { ...defaults, ...JSON.parse(saved) } : defaults;
@@ -102,7 +85,6 @@ export default function HouseholdWorkspacePages({
   tab,
   setTab,
   loading,
-  localMode,
   householdKey,
   householdName,
   requests,
@@ -113,6 +95,7 @@ export default function HouseholdWorkspacePages({
   onVoice,
   onAccept,
   onReject,
+  onPaymentMethod,
   onConfirm,
   onBasketDecision,
   busy,
@@ -120,7 +103,6 @@ export default function HouseholdWorkspacePages({
   tab: string;
   setTab: (tab: string) => void;
   loading: boolean;
-  localMode: boolean;
   householdKey: string;
   householdName: string;
   requests: ShoppingRequest[];
@@ -131,12 +113,13 @@ export default function HouseholdWorkspacePages({
   onVoice: () => void;
   onAccept: (id: string) => void;
   onReject: (id: string, reason: string) => void;
+  onPaymentMethod: (orderId: string, method: import("@/app/lib/supabase").OrderPaymentMethod) => void;
   onConfirm: (id: string, issue?: string) => void;
   onBasketDecision: (id: string, approve: boolean) => void;
   busy: boolean;
 }) {
   const storageKey = `${dataKey}:${householdKey}`;
-  const [data, setData] = useState<HouseholdData>(() => readData(localMode, storageKey));
+  const [data, setData] = useState<HouseholdData>(() => readData(storageKey));
   const [billName, setBillName] = useState("");
   const [billAmount, setBillAmount] = useState("");
   const [billDue, setBillDue] = useState(dateIn(7));
@@ -166,9 +149,7 @@ export default function HouseholdWorkspacePages({
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const upcomingTotal = upcomingBills.reduce((total, bill) => total + bill.amount, 0);
   const financialCommitments = upcomingTotal + committed;
-  const planName = data.planId === "pilot"
-    ? "Invite-only pilot"
-    : pricingPlans.find((plan) => plan.id === data.planId)?.name ?? "Invite-only pilot";
+  const planName = "Pilot access";
 
   function updateData(change: Partial<HouseholdData>) {
     setData((current) => ({ ...current, ...change }));
@@ -226,7 +207,7 @@ export default function HouseholdWorkspacePages({
           <button className="household-answer-card" onClick={() => setTab("Bills & utilities")}>
             <span><ReceiptText size={17} /> UPCOMING COMMITMENTS</span>
             <strong>{money(financialCommitments)}</strong>
-            <small>{upcomingBills[0] ? `${upcomingBills[0].name} due ${formatDate(upcomingBills[0].dueDate)} · includes unpaid orders` : committed ? "Includes orders awaiting payment" : "No commitments recorded"}</small>
+            <small>{upcomingBills[0] ? `${upcomingBills[0].name} due ${formatDate(upcomingBills[0].dueDate)} · includes selected payment methods` : committed ? "Includes accepted orders awaiting confirmation" : "No commitments recorded"}</small>
           </button>
           <button className="household-answer-card household-plan-answer" onClick={() => setTab("Settings")}>
             <span><ShieldCheck size={17} /> PLAN & FLEX READINESS</span>
@@ -244,6 +225,7 @@ export default function HouseholdWorkspacePages({
           onVoice={onVoice}
           onAccept={onAccept}
           onReject={onReject}
+          onPaymentMethod={onPaymentMethod}
           onConfirm={onConfirm}
           onBasketDecision={onBasketDecision}
           busy={busy}
@@ -286,14 +268,14 @@ export default function HouseholdWorkspacePages({
     const paidOrders = monthOrders.filter((order) => order.payment_status === "paid" || order.status === "completed");
     const pendingOrders = monthOrders.filter((order) => order.status === "awaiting_payment" || order.status === "accepted");
     return <PageIntro icon={Wallet} eyebrow="HOUSEHOLD ANALYTICS" title="Spending and activity" description="A clear view of confirmed spending, unpaid commitments, and shopping activity.">
-      <div className="household-stat-grid"><Metric label="Paid this month" value={money(spent)} note="Only confirmed paid or completed orders" /><Metric label="Awaiting payment" value={money(committed)} note={`${pendingOrders.length} accepted order${pendingOrders.length === 1 ? "" : "s"}`} /><Metric label="Active requests" value={String(activeRequests.length)} note={`${quotes.length} quotes available to review`} /></div>
-      <section className="panel household-data-panel"><PanelTitle eyebrow="ORDER HISTORY" title="Confirmed household spend" text="Orders awaiting payment are shown separately and are not counted as spending." />
-        {paidOrders.length === 0 ? <EmptyPanel title="No confirmed spending yet" text="When a payment is confirmed or an order is completed, it will appear in this history. Quotes and awaiting-payment orders are not counted as spend." /> : <div className="household-data-list">{paidOrders.map((order) => <DataRow key={order.order_id} title={order.quotes?.agent_profiles?.business_name || "Household order"} detail={`${formatDate(order.created_at?.slice(0, 10))} · ${statusLabel[order.status] ?? order.status}`} amount={money(Number(order.total_amount || 0), order.currency)} />)}</div>}
+      <div className="household-stat-grid"><Metric label="Paid this month" value={money(spent)} note="Confirmed paid or completed orders" /><Metric label="Payment confirmation pending" value={money(committed)} note={`${pendingOrders.length} accepted order${pendingOrders.length === 1 ? "" : "s"}`} /><Metric label="Active requests" value={String(activeRequests.length)} note={`${quotes.length} quotes available to review`} /></div>
+      <section className="panel household-data-panel"><PanelTitle eyebrow="ORDER HISTORY" title="Confirmed household spend" text="Order values enter household spending after payment is confirmed." />
+        {paidOrders.length === 0 ? <EmptyPanel title="No confirmed spending yet" text="Confirmed orders will appear here once their payment status is verified." /> : <div className="household-data-list">{paidOrders.map((order) => <DataRow key={order.order_id} title={order.quotes?.agent_profiles?.business_name || "Household order"} detail={`${formatDate(order.created_at?.slice(0, 10))} · ${statusLabel[order.status] ?? order.status}`} amount={money(Number(order.total_amount || 0), order.currency)} />)}</div>}
       </section>
       <section className="panel household-data-panel"><PanelTitle eyebrow="SHOPPING ACTIVITY" title="Requests this month" text="Use request status to see where each shop is in the journey." />
         {requests.length === 0 ? <EmptyPanel title="No activity to chart yet" text="Your shopping requests will appear here after you start a list." action={openComposer} actionLabel="Start a request" /> : <div className="household-activity-bars">{requests.slice(0, 6).map((request) => <div className="household-activity-row" key={request.request_id}><span>{request.title}</span><div><i style={{ width: `${Math.max(12, Math.min(100, ((request.request_items?.length ?? 0) / 8) * 100))}%` }} /></div><small>{statusLabel[request.status] ?? request.status}</small></div>)}</div>}
       </section>
-      <p className="household-data-note"><ShieldCheck size={15} /> This page reports recorded order data. No payment is collected or inferred from a quote.</p>
+      <p className="household-data-note"><ShieldCheck size={15} /> A quote is an offer; household spending updates only after payment confirmation.</p>
     </PageIntro>;
   }
 
@@ -301,8 +283,8 @@ export default function HouseholdWorkspacePages({
     const allocation = data.monthlyBudget;
     const remaining = Math.max(0, allocation - spent);
     return <PageIntro icon={Wallet} eyebrow="PLAN YOUR MONTH" title="Household budget" description="Set a monthly target and compare it with confirmed spending. Accepted quotes stay in commitments until payment is confirmed.">
-      <section className="budget-hero panel"><div><span className="eyebrow">MONTHLY HOUSEHOLD TARGET</span><strong>{money(allocation)}</strong><small>{localMode ? "Example target · saved in this browser" : "Saved on this device"}</small></div><label className="budget-edit">Monthly target<input type="number" min="0" step="5000" value={data.monthlyBudget || ""} placeholder="Enter amount" onChange={(event) => updateData({ monthlyBudget: Number(event.target.value || 0) })} /></label></section>
-      <div className="household-stat-grid"><Metric label="Confirmed spend" value={money(spent)} note="Paid or completed orders" /><Metric label="Available against target" value={money(remaining)} note="Target less confirmed spend" /><Metric label="Awaiting payment" value={money(committed)} note="Not included in spend yet" /></div>
+      <section className="budget-hero panel"><div><span className="eyebrow">MONTHLY HOUSEHOLD TARGET</span><strong>{money(allocation)}</strong><small>Saved on this device</small></div><label className="budget-edit">Monthly target<input type="number" min="0" step="5000" value={data.monthlyBudget || ""} placeholder="Enter amount" onChange={(event) => updateData({ monthlyBudget: Number(event.target.value || 0) })} /></label></section>
+      <div className="household-stat-grid"><Metric label="Confirmed spend" value={money(spent)} note="Paid or completed orders" /><Metric label="Available against target" value={money(remaining)} note="Target less confirmed spend" /><Metric label="Payment confirmation pending" value={money(committed)} note="Separate from confirmed spend" /></div>
       <section className="panel household-data-panel"><PanelTitle eyebrow="BUDGET GUIDANCE" title="Keep each shop within your plan" text="Set the optional basket limit when you create a request. Compare every vendor quote before you accept one." /><button className="button button-primary" onClick={openComposer}><Plus size={16} /> Set a request budget</button></section>
       {!allocation && <p className="household-data-note">Add a monthly target above to see how your recorded spending compares.</p>}
     </PageIntro>;
@@ -311,7 +293,7 @@ export default function HouseholdWorkspacePages({
   if (tab === "Family calendar") {
     return <PageIntro icon={CalendarDays} eyebrow="HOUSEHOLD PLANS" title="Family calendar" description="Keep upcoming household events beside shopping and bill due dates.">
       <form className="household-inline-form" onSubmit={addEvent}><label>Event<input className="text-input" value={eventName} onChange={(event) => setEventName(event.target.value)} placeholder="School meeting, market run…" required /></label><label>Date<input className="text-input" type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} required /></label><label>Time<input className="text-input" type="time" value={eventTime} onChange={(event) => setEventTime(event.target.value)} /></label><button className="button button-primary" type="submit"><Plus size={16} /> Add event</button></form>
-      <section className="panel household-data-panel"><PanelTitle eyebrow="UP NEXT" title="Household events" text={localMode ? "Sample event and changes are saved in this browser." : "Events you add are saved on this device."} />{data.events.length === 0 ? <EmptyPanel title="Your calendar is clear" text="Add a family event or shopping reminder above." /> : <div className="household-data-list">{data.events.slice().sort((a,b) => a.date.localeCompare(b.date)).map((event) => <DataRow key={event.id} title={event.title} detail={`${formatDate(event.date)} · ${event.time}`} action={<button className="icon-button" aria-label={`Remove ${event.title}`} onClick={() => updateData({ events: data.events.filter((item) => item.id !== event.id) })}>×</button>} />)}</div>}</section>
+      <section className="panel household-data-panel"><PanelTitle eyebrow="UP NEXT" title="Household events" text="Events you add are saved on this device." />{data.events.length === 0 ? <EmptyPanel title="Your calendar is clear" text="Add a family event or shopping reminder above." /> : <div className="household-data-list">{data.events.slice().sort((a,b) => a.date.localeCompare(b.date)).map((event) => <DataRow key={event.id} title={event.title} detail={`${formatDate(event.date)} · ${event.time}`} action={<button className="icon-button" aria-label={`Remove ${event.title}`} onClick={() => updateData({ events: data.events.filter((item) => item.id !== event.id) })}>×</button>} />)}</div>}</section>
     </PageIntro>;
   }
 
@@ -324,8 +306,8 @@ export default function HouseholdWorkspacePages({
 
   if (tab === "Bills & utilities") {
     return <PageIntro icon={CreditCard} eyebrow="UPCOMING COMMITMENTS" title="Bills & utilities" description="Track due dates and expected amounts. GoShop does not pay bills or move money in this pilot.">
-      <div className="household-stat-grid"><Metric label="Upcoming total" value={money(upcomingTotal)} note={`${upcomingBills.length} unpaid commitment${upcomingBills.length === 1 ? "" : "s"}`} /><Metric label="Next due" value={upcomingBills[0] ? formatDate(upcomingBills[0].dueDate) : "None listed"} note={upcomingBills[0]?.name ?? "Add a bill below"} /><Metric label="Marked paid" value={String(data.bills.filter((bill) => bill.paid).length)} note="Tracking only; no payment processed" /></div>
-      <section className="panel household-data-panel"><PanelTitle eyebrow="YOUR COMMITMENTS" title="Bills and recurring costs" text={localMode ? "Example bills are illustrative. Marking an item paid only updates this local tracker." : "Add the amount and due date you want to keep in view."} /><form className="household-inline-form" onSubmit={addBill}><label>Bill<input className="text-input" value={billName} onChange={(event) => setBillName(event.target.value)} placeholder="Electricity, rent, internet…" required /></label><label>Amount (₦)<input className="text-input" type="number" min="0" value={billAmount} onChange={(event) => setBillAmount(event.target.value)} placeholder="0" required /></label><label>Due date<input className="text-input" type="date" value={billDue} onChange={(event) => setBillDue(event.target.value)} required /></label><button className="button button-primary" type="submit"><Plus size={16} /> Add bill</button></form>
+      <div className="household-stat-grid"><Metric label="Upcoming total" value={money(upcomingTotal)} note={`${upcomingBills.length} unpaid commitment${upcomingBills.length === 1 ? "" : "s"}`} /><Metric label="Next due" value={upcomingBills[0] ? formatDate(upcomingBills[0].dueDate) : "None listed"} note={upcomingBills[0]?.name ?? "Add a bill below"} /><Metric label="Marked paid" value={String(data.bills.filter((bill) => bill.paid).length)} note="Updates this bill tracker" /></div>
+      <section className="panel household-data-panel"><PanelTitle eyebrow="YOUR COMMITMENTS" title="Bills and recurring costs" text="Add the amount and due date you want to keep in view." /><form className="household-inline-form" onSubmit={addBill}><label>Bill<input className="text-input" value={billName} onChange={(event) => setBillName(event.target.value)} placeholder="Electricity, rent, internet…" required /></label><label>Amount (₦)<input className="text-input" type="number" min="0" value={billAmount} onChange={(event) => setBillAmount(event.target.value)} placeholder="0" required /></label><label>Due date<input className="text-input" type="date" value={billDue} onChange={(event) => setBillDue(event.target.value)} required /></label><button className="button button-primary" type="submit"><Plus size={16} /> Add bill</button></form>
         {data.bills.length === 0 ? <EmptyPanel title="No bills added yet" text="Add rent, utility, school, or subscription costs to see what’s coming up." /> : <div className="household-data-list">{data.bills.slice().sort((a,b) => a.dueDate.localeCompare(b.dueDate)).map((bill) => <DataRow key={bill.id} title={bill.name} detail={`${bill.category} · due ${formatDate(bill.dueDate)} · ${bill.paid ? "marked paid locally" : "upcoming"}`} amount={money(bill.amount)} action={<button className={`household-inline-status${bill.paid ? " is-done" : ""}`} onClick={() => updateData({ bills: data.bills.map((item) => item.id === bill.id ? { ...item, paid: !item.paid } : item) })}>{bill.paid ? <><Check size={14} /> Paid</> : "Mark paid"}</button>} />)}</div>}
       </section><p className="household-data-note"><ShieldCheck size={15} /> No bill payments are processed here. GoShop records only the status you mark.</p>
     </PageIntro>;
@@ -339,8 +321,8 @@ export default function HouseholdWorkspacePages({
 
   if (tab === "Settings") {
     return <PageIntro icon={Home} eyebrow="HOUSEHOLD SETTINGS" title="Plan and Flex readiness" description="Review the plan tracked for this household and what it does—and does not—mean for GoShop Flex.">
-      <section className="plan-status-card"><div className="plan-status-mark"><ShieldCheck size={21} /></div><div><span className="eyebrow">CURRENT ACCESS</span><h3>{planName}</h3><p>{data.planId === "pilot" ? "Invite-only pilot access. No paid plan subscription is connected." : "Plan selection is saved locally for this demo; billing is not connected."}</p></div><span className="status-pill status-awaiting_payment">Pilot access</span></section>
-      <section className="panel household-data-panel"><PanelTitle eyebrow="TRACK A PLAN" title="Household plan" text="This selector is a local planning view. Changing it does not purchase or activate a subscription." /><label className="household-plan-select">Choose a plan<select className="text-input" value={data.planId} onChange={(event) => updateData({ planId: event.target.value })}><option value="pilot">Invite-only pilot access</option>{pricingPlans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name} · {plan.price} (proposed)</option>)}</select></label></section>
+      <section className="plan-status-card"><div className="plan-status-mark"><ShieldCheck size={21} /></div><div><span className="eyebrow">CURRENT ACCESS</span><h3>{planName}</h3><p>GoShop plans are not available for purchase yet. No paid subscription is active.</p></div><span className="status-pill status-awaiting_payment">Pilot access</span></section>
+      <section className="panel household-data-panel"><PanelTitle eyebrow="HOUSEHOLD PLAN" title="Plan options are coming soon" text="Paid plans and billing are not connected yet. This workspace remains on pilot access." /></section>
       <section className="flex-readiness-card"><span className="eyebrow">GOSHOP FLEX / PAY MONTH END</span><h3>Credit eligibility is not active yet.</h3><p>No plan currently qualifies a household automatically. GoShop is not connected to a credit provider and does not run eligibility checks or approve credit in this pilot.</p><div className="flex-readiness-steps"><span><Check size={15} /> Keep household details current</span><span><Check size={15} /> Build a record of confirmed orders</span><span><CircleHelp size={15} /> Wait for official eligibility rules</span></div></section>
     </PageIntro>;
   }
@@ -349,10 +331,10 @@ export default function HouseholdWorkspacePages({
     return <PageIntro icon={CircleHelp} eyebrow="GOSHOP SUPPORT" title={tab === "Support" ? "Talk to GoShop" : "Help center"} description="Find guidance for the request-and-quote pilot and the household workspace.">
       <section className="panel household-data-panel"><PanelTitle eyebrow="COMMON QUESTIONS" title="How can we help?" text="These answers reflect what the current GoShop pilot supports." />{[
         ["How do I start shopping?", "Create a grocery request, review your list, and send it to vendors when you’re ready."],
-        ["When does a quote count as spending?", "A quote is not spending. An accepted quote creates an order awaiting payment; confirmed payment is not connected in this pilot."],
+        ["When does a quote count as spending?", "A quote is an offer. It counts toward household spending once the selected payment method is confirmed."],
         ["Can I use GoShop Flex?", "No. Flex / Pay Month End is not active, and no credit eligibility checks are being run."],
       ].map(([question, answer]) => <details className="household-help-item" key={question}><summary>{question}</summary><p>{answer}</p></details>)}</section>
-      <section className="panel household-data-panel"><PanelTitle eyebrow="NEED MORE HELP?" title="Contact support" text="For this local preview, support actions are not connected to a live inbox." /><p className="household-data-note"><Sparkles size={15} /> In the production workspace, contact details can be added here.</p></section>
+      <section className="panel household-data-panel"><PanelTitle eyebrow="NEED MORE HELP?" title="Contact support" text="Support messaging is not connected yet." /><p className="household-data-note"><Sparkles size={15} /> Contact details will appear here when GoShop support is available.</p></section>
     </PageIntro>;
   }
 

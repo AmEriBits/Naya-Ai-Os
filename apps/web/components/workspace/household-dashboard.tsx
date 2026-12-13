@@ -30,6 +30,8 @@ import LoadingRows from "@/components/ui/loading-rows";
 
 import QuoteCard from "@/components/workspace/quote-card";
 
+import OrderPaymentMethodChooser from "@/components/workspace/order-payment-method-chooser";
+
 import StatCard from "@/components/ui/stat-card";
 
 export default function HouseholdDashboard({
@@ -42,6 +44,7 @@ export default function HouseholdDashboard({
   onVoice,
   onAccept,
   onReject,
+  onPaymentMethod,
   onConfirm,
   onBasketDecision,
   busy,
@@ -56,6 +59,7 @@ export default function HouseholdDashboard({
   onVoice: () => void;
   onAccept: (id: string) => void;
   onReject: (id: string, reason: string) => void;
+  onPaymentMethod: (orderId: string, method: import("@/app/lib/supabase").OrderPaymentMethod) => void;
   onConfirm: (id: string, issue?: string) => void;
   onBasketDecision: (id: string, approve: boolean) => void;
   busy: boolean;
@@ -309,9 +313,8 @@ export default function HouseholdDashboard({
             <span className="eyebrow">HOUSEHOLD ANALYTICS</span>
             <h3>Insights are not available yet</h3>
             <p>
-              Spending and delivery analytics require completed orders. In this
-              pilot, accepted quotes remain awaiting_payment and do not progress
-              to fulfilment.
+              Spending and delivery analytics update as orders are confirmed
+              and move through fulfilment.
             </p>
           </div>
         </div>
@@ -491,8 +494,8 @@ export default function HouseholdDashboard({
           </div>
         )}
         <p className="quote-comparison-footer">
-          Choosing a quote creates an order that waits for payment. Payment
-          collection and vendor payouts are not connected yet.
+          After accepting a quote, choose a payment method to continue. Your
+          selected method appears with the order while payment is confirmed.
         </p>
       </section>
       <section className="vendor-queue panel household-orders">
@@ -532,6 +535,11 @@ export default function HouseholdDashboard({
                 resolved: 3,
               };
               const stage = progress[order.status] ?? -1;
+              const displayStatus = order.status === "awaiting_payment"
+                ? order.payment_method
+                  ? "Payment method selected"
+                  : "Choose payment method"
+                : statusLabel[order.status] || order.status;
               return (
                 <article
                   className="ops-row household-order"
@@ -579,16 +587,18 @@ export default function HouseholdDashboard({
                   </div>
                   <div className="ops-aside">
                     <span className={`status-pill status-${order.status}`}>
-                      {statusLabel[order.status] || order.status}
+                      {displayStatus}
                     </span>
                     <strong>
                       {money(Number(order.total_amount), order.currency)}
                     </strong>
                     {order.status === "awaiting_payment" && (
-                      <small>
-                        Quote acceptance only. Payment is unavailable; the
-                        vendor has not started shopping.
-                      </small>
+                      <OrderPaymentMethodChooser
+                        orderId={order.order_id}
+                        selected={order.payment_method}
+                        busy={busy}
+                        onSelect={onPaymentMethod}
+                      />
                     )}
                     {order.status === "delivered" && (
                       <>

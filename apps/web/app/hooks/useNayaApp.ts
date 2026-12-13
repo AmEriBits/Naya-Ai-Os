@@ -1,34 +1,94 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ChangeEvent, FormEvent } from "react";
-import type { Session } from "@supabase/supabase-js";
+import {
+  confirmPasswordReset,
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  updateProfile,
+  verifyPasswordResetCode,
+} from "firebase/auth";
+import type { User as FirebaseUser } from "firebase/auth";
 import { isConfigured, supabase } from "@/app/lib/supabase";
-import type { Quote, ShoppingRequest } from "@/app/lib/supabase";
+import { firebaseAuth, firebaseConfigured } from "@/app/lib/firebase";
+import type { OrderPaymentMethod, Quote, ShoppingRequest } from "@/app/lib/supabase";
 import {
   localPreviewKey,
   localSession,
   readLocalStore,
   writeLocalStore,
 } from "@/app/types";
-import type { BasketChange, BasketItem, ParsedItem, Role } from "@/app/types";
+import type { AppSession, BasketChange, BasketItem, ParsedItem, Role } from "@/app/types";
 import type { SignupDraft } from "@/app/types/onboarding";
-import { createDemoLocalStore } from "@/app/lib/demo-data";
 
-// TODO(real-auth): Replace this demo-only flag with the real authentication
-// feature flag before enabling live household, vendor, and admin accounts.
-const DEMO_ONLY = true;
+const SIGNUP_DRAFT_KEY = "goshop-firebase-signup-draft";
+
+function firebaseErrorMessage(error: unknown) {
+  const code =
+    typeof error === "object" && error && "code" in error
+      ? String(error.code)
+      : "";
+  const messages: Record<string, string> = {
+    "auth/invalid-credential": "That email and password combination was not recognized.",
+    "auth/user-not-found": "No account was found for that email address.",
+    "auth/wrong-password": "That email and password combination was not recognized.",
+    "auth/email-already-in-use": "An account already exists for this email. Sign in instead.",
+    "auth/weak-password": "Choose a stronger password with at least 8 characters.",
+    "auth/invalid-email": "Enter a valid email address.",
+    "auth/popup-closed-by-user": "Google sign-in was closed before it finished.",
+    "auth/unauthorized-domain": "This domain is not authorized in Firebase Authentication settings.",
+    "auth/operation-not-allowed": "This sign-in method is not enabled in Firebase Authentication.",
+  };
+  return messages[code] ?? (error instanceof Error ? error.message : "Authentication could not be completed.");
+}
+
+function signupDraftFor(user: FirebaseUser) {
+  try {
+    const saved = localStorage.getItem(SIGNUP_DRAFT_KEY);
+    if (!saved) return undefined;
+    const parsed = JSON.parse(saved) as { email?: string; onboarding?: Record<string, unknown> };
+    return parsed.email?.toLowerCase() === user.email?.toLowerCase()
+      ? parsed.onboarding
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function toAppSession(user: FirebaseUser, profileId = user.uid): AppSession {
+  const onboarding = signupDraftFor(user);
+  return {
+    user: {
+      id: profileId,
+      email: user.email,
+      user_metadata: {
+        full_name: user.displayName ?? "",
+        ...(onboarding ? { onboarding } : {}),
+      },
+    },
+  };
+}
+
+async function waitForSupabaseRoleClaim(user: FirebaseUser) {
+  for (let attempt = 0; attempt < 15; attempt += 1) {
+    const token = await user.getIdTokenResult(attempt > 0);
+    if (token.claims.role === "authenticated") return true;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  return false;
+}
 
 export default function useNayaApp() {
   const router = useRouter();
   const pathname = usePathname();
-  const [localMode, setLocalMode] = useState(
-    () => localStorage.getItem(localPreviewKey) === "true",
-  );
-  const [session, setSession] = useState<Session | null>(() =>
-    localStorage.getItem(localPreviewKey) === "true" ? localSession : null,
-  );
+  const localMode = false;
+  const [session, setSession] = useState<AppSession | null>(null);
   const [role, setRole] = useState<Role>("household");
-  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [tab, setTabState] = useState(() => {
     if (typeof window === "undefined") return "Overview";
     return new URLSearchParams(window.location.search).get("tab") || "Overview";
@@ -43,9 +103,7 @@ export default function useNayaApp() {
   const [orders, setOrders] = useState<Record<string, any>[]>([]);
   const [adminVendors, setAdminVendors] = useState<Record<string, any>[]>([]);
   const [adminDisputes, setAdminDisputes] = useState<Record<string, any>[]>([]);
-  const [isAdmin, setIsAdmin] = useState(
-    () => localStorage.getItem(localPreviewKey) === "true",
-  );
+  const [isAdmin, setIsAdmin] = useState(false);
   const [hasHousehold, setHasHousehold] = useState(false);
   const [hasVendorProfile, setHasVendorProfile] = useState(false);
   const [error, setError] = useState("");
@@ -69,6 +127,7 @@ export default function useNayaApp() {
   const [authPassword, setAuthPassword] = useState("");
   const [signupNotice, setSignupNotice] = useState("");
   const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [passwordResetCode, setPasswordResetCode] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [vendorContactName, setVendorContactName] = useState("");
   const [vendorPhone, setVendorPhone] = useState("");
@@ -79,8 +138,28 @@ export default function useNayaApp() {
   const [address, setAddress] = useState("");
   const [householdServiceArea, setHouseholdServiceArea] = useState("");
   const [familySize, setFamilySize] = useState("4");
+  const [signupRole, setSignupRole] = useState<SignupDraft["role"]>("household");
   const listUploadRef = useRef<HTMLInputElement>(null);
   const appliedSignupDraft = useRef<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode");
+    const code = params.get("oobCode");
+    if (mode !== "resetPassword" || !code || !firebaseAuth) return;
+    setBusy(true);
+    verifyPasswordResetCode(firebaseAuth, code)
+      .then(() => {
+        setPasswordResetCode(code);
+        setPasswordRecovery(true);
+        setError("");
+      })
+      .catch((error: unknown) => {
+        setError(firebaseErrorMessage(error));
+        setPasswordRecovery(false);
+      })
+      .finally(() => setBusy(false));
+  }, []);
 
   function goTo(path: string) {
     router.push(path);
@@ -107,50 +186,15 @@ export default function useNayaApp() {
     return () => window.removeEventListener("popstate", syncTabFromUrl);
   }, []);
 
-  function switchWorkspace(nextRole: Role) {
-    const canSwitch =
-      localMode ||
-      (nextRole === "household" &&
-        (hasHousehold ||
-          (!hasVendorProfile && !isAdmin && role !== "vendor"))) ||
-      (nextRole === "vendor" &&
-        (hasVendorProfile || (!hasVendorProfile && !isAdmin))) ||
-      (nextRole === "admin" && isAdmin);
-    if (!canSwitch) {
-      setSwitcherOpen(false);
-      setError("This account does not have access to that workspace.");
-      return;
-    }
-    setRole(nextRole);
-    setTabState("Overview");
-    setSwitcherOpen(false);
-    goTo(
-      nextRole === "household"
-        ? "/app/household"
-        : nextRole === "vendor"
-          ? "/app/vendor"
-          : "/app/admin",
-    );
+  function startSignup(nextRole: SignupDraft["role"] = "household") {
+    setSignupRole(nextRole);
+    goTo("/signup");
   }
 
-  function enterLocalPreview(nextRole?: "household" | "vendor") {
-    const workspace = nextRole === "vendor" ? "vendor" : "household";
-    localStorage.setItem(localPreviewKey, "true");
-    const demoStore = createDemoLocalStore();
-    if (demoStore.vendors[0]) {
-      demoStore.vendors[0].user_id = localSession.user.id;
-    }
-    writeLocalStore(demoStore);
-    setLocalMode(true);
-    setIsAdmin(true);
-    setSession(localSession);
-    setRole(workspace);
-    setHasHousehold(true);
-    setActiveHouseholdName("The Adeyemi Household");
-    setSetupState("ready");
-    setLoading(false);
-    goTo(`/app/${workspace}`);
-  }
+  useEffect(() => {
+    // Clear any preview flag saved by earlier app versions.
+    localStorage.removeItem(localPreviewKey);
+  }, []);
 
   useEffect(() => {
     if (pathname.endsWith("/vendor")) setRole("vendor");
@@ -160,7 +204,7 @@ export default function useNayaApp() {
   }, [pathname]);
 
   const loadWorkspace = useCallback(
-    async (activeSession: Session) => {
+    async (activeSession: AppSession) => {
       if (!supabase) {
         if (!localMode) return;
         setLoading(true);
@@ -358,7 +402,7 @@ export default function useNayaApp() {
           await supabase
             .from("orders")
             .select(
-              "order_id,status,total_amount,currency,created_at,quotes(agent_profiles(business_name)),order_events(event_type,note,occurred_at),order_basket_changes(change_id,previous_total,proposed_total,currency,items_snapshot,reason,status,created_at,decided_at)",
+              "order_id,status,payment_method,total_amount,currency,created_at,quotes(agent_profiles(business_name)),order_events(event_type,note,occurred_at),order_basket_changes(change_id,previous_total,proposed_total,currency,items_snapshot,reason,status,created_at,decided_at)",
             )
             .in("status", [
               "awaiting_payment",
@@ -397,7 +441,7 @@ export default function useNayaApp() {
         const { data: orderRows, error: orderError } = await supabase
           .from("orders")
           .select(
-            "order_id,status,total_amount,currency,created_at,items_snapshot,households(name),quotes(agent_id,agent_profiles(business_name)),order_events(event_type,note,occurred_at),order_basket_changes(change_id,previous_total,proposed_total,currency,items_snapshot,reason,status,created_at,decided_at)",
+            "order_id,status,payment_method,total_amount,currency,created_at,items_snapshot,households(name),quotes(agent_id,agent_profiles(business_name)),order_events(event_type,note,occurred_at),order_basket_changes(change_id,previous_total,proposed_total,currency,items_snapshot,reason,status,created_at,decided_at)",
           )
           .in("status", [
             "awaiting_payment",
@@ -430,35 +474,80 @@ export default function useNayaApp() {
   );
 
   useEffect(() => {
-    if (!supabase) {
-      if (localMode) {
-        setSession(localSession);
-        void loadWorkspace(localSession);
-      } else setLoading(false);
+    if (localMode) {
+      setSession(localSession);
+      void loadWorkspace(localSession);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      if (data.session) void loadWorkspace(data.session);
-      else setLoading(false);
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (event, nextSession) => {
-        if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
-        setSession(nextSession);
-        if (nextSession) void loadWorkspace(nextSession);
-        else {
-          setRequests([]);
-          setQuotes([]);
-          setOrders([]);
-          setHasHousehold(false);
-          setHasVendorProfile(false);
-          setIsAdmin(false);
+    if (!firebaseAuth) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+      if (!active) return;
+      if (!user) {
+        setSession(null);
+        setRequests([]);
+        setQuotes([]);
+        setOrders([]);
+        setHasHousehold(false);
+        setHasVendorProfile(false);
+        setIsAdmin(false);
+        setBusy(false);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError("");
+      if (!supabase) {
+        setSession(null);
+        setError("GoShop workspace setup is incomplete. Connect the Supabase project URL and publishable key before creating or opening an account.");
+        setBusy(false);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const hasRoleClaim = await waitForSupabaseRoleClaim(user);
+        if (!hasRoleClaim) {
+          setSession(null);
+          setError("Firebase account is ready, but the GoShop access claim is not configured yet. Deploy the Firebase auth claim function, then sign in again.");
+          setBusy(false);
           setLoading(false);
+          return;
         }
-      },
-    );
-    return () => listener.subscription.unsubscribe();
+        const { data: profileId, error: profileError } = await supabase.rpc(
+          "ensure_firebase_profile",
+          { p_full_name: user.displayName ?? null },
+        );
+        if (profileError || typeof profileId !== "string") {
+          setSession(null);
+          setError(profileError?.message ?? "Could not create a GoShop profile for this Firebase account.");
+          setBusy(false);
+          setLoading(false);
+          return;
+        }
+        const activeSession = toAppSession(user, profileId);
+        if (active) {
+          setSession(activeSession);
+          setBusy(false);
+          await loadWorkspace(activeSession);
+          localStorage.removeItem(SIGNUP_DRAFT_KEY);
+        }
+      } catch (error) {
+        if (!active) return;
+        setSession(null);
+        setError(firebaseErrorMessage(error));
+        setBusy(false);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [loadWorkspace, localMode]);
 
   useEffect(() => {
@@ -512,17 +601,6 @@ export default function useNayaApp() {
           : "Sign in to continue",
     [localMode, session],
   );
-  const availableWorkspaces: Role[] = localMode
-    ? ["household", "vendor", "admin"]
-    : [
-        hasHousehold || (!hasVendorProfile && !isAdmin && role !== "vendor")
-          ? "household"
-          : null,
-        hasVendorProfile || role === "vendor" ? "vendor" : null,
-        isAdmin ? "admin" : null,
-      ].filter((workspace): workspace is Role => workspace !== null);
-  const canApplyAsVendor =
-    !localMode && !hasVendorProfile && !isAdmin && role !== "vendor";
   const outstandingQuotes = quotes.length;
   const quoteTotal = (selectedRequest?.request_items ?? []).reduce(
     (sum, item) =>
@@ -589,114 +667,50 @@ export default function useNayaApp() {
 
   async function handleAuth(e: FormEvent) {
     e.preventDefault();
-    if (DEMO_ONLY) {
-      enterLocalPreview();
+    if (!isConfigured) {
+      setError("GoShop account services are not connected yet. Add the Supabase project URL and publishable key first.");
       return;
     }
-    if (!supabase) return;
+    if (!firebaseConfigured || !firebaseAuth) {
+      setError("Firebase is not configured for this GoShop app yet.");
+      return;
+    }
     setBusy(true);
     setError("");
-    const result = await supabase.auth.signInWithPassword({
-      email: authEmail,
-      password: authPassword,
-    });
-    if (result.error) {
+    try {
+      await signInWithEmailAndPassword(firebaseAuth, authEmail.trim(), authPassword);
+      setSignupNotice("");
+    } catch (error) {
+      setError(firebaseErrorMessage(error));
       setBusy(false);
-      setError(result.error.message);
-      return;
     }
-    if (!result.data.session) {
-      setBusy(false);
-      setError("Sign in succeeded but no active session was returned.");
-      return;
-    }
-    const activeSession = result.data.session;
-    const metadata = activeSession.user.user_metadata ?? {};
-    const onboarding = metadata.onboarding;
-    if (
-      typeof metadata.full_name === "string" ||
-      typeof metadata.phone === "string"
-    ) {
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({
-          ...(typeof metadata.full_name === "string"
-            ? { full_name: metadata.full_name }
-            : {}),
-          ...(typeof metadata.phone === "string"
-            ? { phone: metadata.phone }
-            : {}),
-        })
-        .eq("user_id", activeSession.user.id);
-      if (profileError) {
-        setBusy(false);
-        setError(profileError.message);
-        return;
-      }
-    }
-    const [memberships, agent, admin] = await Promise.all([
-      supabase
-        .from("household_members")
-        .select("household_id")
-        .eq("user_id", activeSession.user.id)
-        .limit(1),
-      supabase
-        .from("agent_profiles")
-        .select("agent_id")
-        .eq("user_id", activeSession.user.id)
-        .maybeSingle(),
-      supabase.rpc("is_current_user_admin"),
-    ]);
-    const routingError = memberships.error || agent.error || admin.error;
-    if (routingError) {
-      setBusy(false);
-      setError(routingError.message);
-      return;
-    }
-    const nextRole: Role = admin.data
-      ? "admin"
-      : memberships.data?.length
-        ? "household"
-        : agent.data
-          ? "vendor"
-          : onboarding?.role === "vendor"
-            ? "vendor"
-            : "household";
-    setRole(nextRole);
-    setSignupNotice("");
-    setBusy(false);
-    goTo(`/app/${nextRole}`);
   }
 
   async function handleGoogleAuth() {
-    if (DEMO_ONLY) {
-      enterLocalPreview();
+    if (!isConfigured) {
+      setError("GoShop account services are not connected yet. Add the Supabase project URL and publishable key first.");
       return;
     }
-    if (!supabase) {
-      setError("Configure Supabase before signing in.");
+    if (!firebaseConfigured || !firebaseAuth) {
+      setError("Firebase is not configured for this GoShop app yet.");
       return;
     }
     setBusy(true);
     setError("");
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/login`,
-      },
-    });
-    if (oauthError) {
+    try {
+      await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+      setSignupNotice("");
+    } catch (error) {
       setBusy(false);
-      setError(oauthError.message);
+      setError(firebaseErrorMessage(error));
     }
   }
 
   async function sendPasswordReset() {
-    if (DEMO_ONLY) {
-      enterLocalPreview();
+    if (!firebaseAuth) {
+      setError("Firebase is not configured for this GoShop app yet.");
       return;
     }
-    if (!supabase) return;
     if (!authEmail.trim()) {
       setError("Enter your email address first, then request a reset link.");
       return;
@@ -704,45 +718,46 @@ export default function useNayaApp() {
     setBusy(true);
     setError("");
     setSignupNotice("");
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      authEmail,
-      { redirectTo: `${window.location.origin}/login` },
-    );
-    setBusy(false);
-    if (resetError) {
-      setError(resetError.message);
-      return;
+    try {
+      await sendPasswordResetEmail(firebaseAuth, authEmail.trim(), {
+        url: `${window.location.origin}/login`,
+        handleCodeInApp: false,
+      });
+      setSignupNotice("If an account exists for that address, a password reset link is on its way.");
+    } catch (error) {
+      setError(firebaseErrorMessage(error));
+    } finally {
+      setBusy(false);
     }
-    setSignupNotice(
-      "If an account exists for that address, a password reset link is on its way.",
-    );
   }
 
   async function completePasswordReset(password: string) {
-    if (DEMO_ONLY) {
-      enterLocalPreview();
+    if (!firebaseAuth || !passwordResetCode) {
+      setError("This password reset link is invalid or has expired. Request a new one.");
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (updateError) {
-      setError(updateError.message);
-      return;
+    try {
+      await confirmPasswordReset(firebaseAuth, passwordResetCode, password);
+      setPasswordResetCode("");
+      setPasswordRecovery(false);
+      setSignupNotice("Password updated. Sign in with your new password.");
+      router.replace("/login");
+    } catch (error) {
+      setError(firebaseErrorMessage(error));
+    } finally {
+      setBusy(false);
     }
-    setPasswordRecovery(false);
-    setSignupNotice("Password updated. You’re signed in.");
   }
 
   async function createAccount(draft: SignupDraft) {
-    if (DEMO_ONLY) {
-      enterLocalPreview();
+    if (!isConfigured) {
+      setError("GoShop account services are not connected yet. Add the Supabase project URL and publishable key before creating an account.");
       return;
     }
-    if (!supabase) {
-      setError("Configure Supabase before creating an account.");
+    if (!firebaseConfigured || !firebaseAuth) {
+      setError("Firebase is not configured for this GoShop app yet.");
       return;
     }
     setBusy(true);
@@ -750,7 +765,6 @@ export default function useNayaApp() {
     setSignupNotice("");
     const fullName =
       draft.role === "vendor" ? draft.contactName : draft.householdName;
-    const phone = draft.role === "vendor" ? draft.phone : undefined;
     const onboarding =
       draft.role === "household"
         ? {
@@ -767,46 +781,23 @@ export default function useNayaApp() {
             serviceArea: draft.serviceArea,
             category: draft.category,
           };
-    const { data, error: signupError } = await supabase.auth.signUp({
-      email: draft.email,
-      password: draft.password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`,
-        data: {
-          full_name: fullName,
-          ...(phone ? { phone } : {}),
-          onboarding,
-        },
-      },
-    });
-    if (signupError) {
-      setBusy(false);
-      setError(signupError.message);
-      return;
-    }
-    if (data.user?.identities?.length === 0) {
-      setBusy(false);
-      setSignupNotice(
-        "If this email is already registered, check your inbox or sign in.",
-      );
-      goTo("/login");
-      return;
-    }
-    if (data.session) {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) {
-        setBusy(false);
-        setError(signOutError.message);
-        return;
-      }
-    }
-    setBusy(false);
-    setSignupNotice(
-      data.session
-        ? "Your account is ready. Sign in to continue."
-        : "Account created. Check your email to verify your address, then sign in.",
+    localStorage.setItem(
+      SIGNUP_DRAFT_KEY,
+      JSON.stringify({ email: draft.email, onboarding }),
     );
-    goTo("/login");
+    try {
+      const credential = await createUserWithEmailAndPassword(
+        firebaseAuth,
+        draft.email.trim(),
+        draft.password,
+      );
+      await updateProfile(credential.user, { displayName: fullName });
+      setSignupNotice("Account created. Opening your GoShop workspace…");
+    } catch (error) {
+      localStorage.removeItem(SIGNUP_DRAFT_KEY);
+      setError(firebaseErrorMessage(error));
+      setBusy(false);
+    }
   }
 
   async function createHousehold(e: FormEvent) {
@@ -1139,7 +1130,7 @@ export default function useNayaApp() {
           {
             event_type: "order_accepted",
             occurred_at: new Date().toISOString(),
-            note: "Quote accepted; awaiting payment confirmation",
+            note: "Quote accepted; choose a payment method to continue",
           },
         ],
       };
@@ -1216,6 +1207,31 @@ export default function useNayaApp() {
     else if (session) await loadWorkspace(session);
   }
 
+  async function selectPaymentMethod(orderId: string, method: OrderPaymentMethod) {
+    setError("");
+    if (!supabase && localMode) {
+      const db = readLocalStore();
+      const order = db.orders.find((item) => item.order_id === orderId);
+      if (!order || order.status !== "awaiting_payment") {
+        setError("This order is no longer waiting for a payment method.");
+        return;
+      }
+      order.payment_method = method;
+      writeLocalStore(db);
+      await loadWorkspace(localSession);
+      return;
+    }
+    if (!supabase) return;
+    setBusy(true);
+    const { error: paymentMethodError } = await supabase.rpc(
+      "select_order_payment_method",
+      { p_order_id: orderId, p_method: method },
+    );
+    setBusy(false);
+    if (paymentMethodError) setError(paymentMethodError.message);
+    else if (session) await loadWorkspace(session);
+  }
+
   async function updateOrderStatus(orderId: string, nextStatus: string) {
     if (!supabase && localMode) {
       const db = readLocalStore();
@@ -1227,10 +1243,7 @@ export default function useNayaApp() {
         {
           event_type: nextStatus,
           occurred_at: new Date().toISOString(),
-          note:
-            order.status === "shopping"
-              ? "Local preview workflow only; no payment was collected."
-              : "",
+          note: order.status === "shopping" ? "Local preview order status updated." : "",
         },
       ];
       writeLocalStore(db);
@@ -1497,13 +1510,14 @@ export default function useNayaApp() {
   }
 
   async function signOut() {
-    if (localMode) {
-      localStorage.removeItem(localPreviewKey);
-      setLocalMode(false);
-      setIsAdmin(false);
-    } else if (supabase) {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) setError(signOutError.message);
+    localStorage.removeItem(localPreviewKey);
+    setIsAdmin(false);
+    if (firebaseAuth) {
+      try {
+        await firebaseSignOut(firebaseAuth);
+      } catch (error) {
+        setError(firebaseErrorMessage(error));
+      }
     }
     setSession(null);
     setRole("household");
@@ -1515,13 +1529,12 @@ export default function useNayaApp() {
 
   return {
     isConfigured,
+    accountsConfigured: isConfigured && firebaseConfigured,
     localMode,
     session,
     pathname,
     role,
     setRole,
-    switcherOpen,
-    setSwitcherOpen,
     tab,
     setTab,
     loading,
@@ -1536,8 +1549,6 @@ export default function useNayaApp() {
     isAdmin,
     hasHousehold,
     hasVendorProfile,
-    availableWorkspaces,
-    canApplyAsVendor,
     error,
     setError,
     busy,
@@ -1589,8 +1600,8 @@ export default function useNayaApp() {
     outstandingQuotes,
     quoteTotal,
     goTo,
-    switchWorkspace,
-    enterLocalPreview,
+    signupRole,
+    startSignup,
     handleAuth,
     handleGoogleAuth,
     sendPasswordReset,
@@ -1605,6 +1616,7 @@ export default function useNayaApp() {
     submitQuote,
     acceptQuote,
     rejectQuote,
+    selectPaymentMethod,
     updateOrderStatus,
     requestBasketChange,
     decideBasketChange,

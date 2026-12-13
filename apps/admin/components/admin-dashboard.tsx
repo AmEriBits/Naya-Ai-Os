@@ -99,9 +99,9 @@ const demoPages: Record<
   }
 > = {
   Sales: {
-    subtitle: "A concept for sales reporting once payment data is connected.",
+    subtitle: "Review sample order totals and recorded payment methods.",
     notice:
-      "All figures below are sample values. Order totals are not the same as captured payments; payment-provider reporting is not connected.",
+      "All figures below are sample values. Payment confirmation and provider settlement details are tracked separately from order totals.",
     metrics: [
       {
         label: "Sample order value",
@@ -708,9 +708,9 @@ export default function AdminDashboard({
           />
           <StatCard
             icon={Wallet}
-            label="Payment processing"
-            value="Not connected"
-            note="No funds moved by GoShop"
+            label="Payment methods"
+            value="3 options"
+            note="Pay now · Flex · Group buying"
             tone="blue"
           />
         </div>
@@ -1016,7 +1016,7 @@ export default function AdminDashboard({
         title="Order control"
         description={
           demoMode
-            ? "Synthetic sample orders · no payment activity is implied"
+            ? "Illustrative sample orders · compare with confirmed provider records"
             : "Live orders · showing the latest 30 records"
         }
         action={

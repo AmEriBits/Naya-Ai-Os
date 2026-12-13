@@ -1,15 +1,20 @@
 import { createClient } from "@supabase/supabase-js";
+import { firebaseAuth } from "@/app/lib/firebase";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const publishableKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export const isConfigured = Boolean(url && anonKey);
+export const isConfigured = Boolean(url && publishableKey);
 export const supabase = isConfigured
-  ? createClient(url!, anonKey!, {
+  ? createClient(url!, publishableKey!, {
+      accessToken: async () =>
+        (await firebaseAuth?.currentUser?.getIdToken()) ?? null,
       auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
       },
     })
   : null;
@@ -28,6 +33,11 @@ export type ShoppingRequest = {
     preferred_brand: string | null;
   }[];
 };
+
+export type OrderPaymentMethod =
+  | "goshop_pay_now"
+  | "goshop_flex_month_end"
+  | "goshop_group_buying";
 
 export type Quote = {
   quote_id: string;

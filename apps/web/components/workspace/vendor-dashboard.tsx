@@ -11,7 +11,7 @@ import {
 
 import type { ShoppingRequest } from "@/app/lib/supabase";
 
-import { money, statusLabel } from "@/app/lib/format";
+import { money, paymentMethodLabel, statusLabel } from "@/app/lib/format";
 
 import type { BasketChange, BasketItem } from "@/app/types";
 
@@ -29,7 +29,6 @@ export default function VendorDashboard({
   orders,
   business,
   busy,
-  localPreview,
   onQuote,
   onStatus,
   onBasketChange,
@@ -39,7 +38,6 @@ export default function VendorDashboard({
   orders: Record<string, any>[];
   business: string;
   busy: boolean;
-  localPreview: boolean;
   onQuote: (request: ShoppingRequest) => void;
   onStatus: (id: string, status: string) => void;
   onBasketChange: (id: string, items: BasketItem[], reason: string) => void;
@@ -48,7 +46,6 @@ export default function VendorDashboard({
     (order) => !["completed", "cancelled", "disputed"].includes(order.status),
   );
   const nextStep: Record<string, string> = {
-    ...(localPreview ? { awaiting_payment: "shopping" } : {}),
     confirmed: "shopping",
     shopping: "ready_for_handoff",
     ready_for_handoff: "out_for_delivery",
@@ -65,8 +62,7 @@ export default function VendorDashboard({
       <section className="vendor-welcome">
         <div>
           <span className="eyebrow">
-            VENDOR WORKSPACE ·{" "}
-            {localPreview ? "DEMO DATA" : "VERIFIED NETWORK"}
+            VENDOR WORKSPACE · VERIFIED NETWORK
           </span>
           <h2>
             {business ? `Welcome back, ${business}.` : "Welcome to your shop."}
@@ -108,13 +104,6 @@ export default function VendorDashboard({
           tone="blue"
         />
       </div>
-      {localPreview && (
-        <div className="preview-notice">
-          <ShieldCheck size={15} /> GoShop demo: you can advance through
-          fulfilment without collecting money. No vendor or customer sees this
-          data outside this browser.
-        </div>
-      )}
       <div className="vendor-queue panel">
         <div className="panel-heading">
           <div>
@@ -251,7 +240,9 @@ export default function VendorDashboard({
                     </div>
                     <div className="ops-aside">
                       <span className={`status-pill status-${order.status}`}>
-                        {statusLabel[order.status] || order.status}
+                        {order.status === "awaiting_payment" && order.payment_method
+                          ? "Payment method selected"
+                          : statusLabel[order.status] || order.status}
                       </span>
                       <strong>
                         {money(Number(order.total_amount), order.currency)}
@@ -262,17 +253,15 @@ export default function VendorDashboard({
                           disabled={busy}
                           onClick={() => onStatus(order.order_id, action)}
                         >
-                          {localPreview && order.status === "awaiting_payment"
-                            ? "Continue preview (no payment)"
-                            : nextLabel[action]}{" "}
+                          {nextLabel[action]}{" "}
                           <ArrowRight size={14} />
                         </button>
                       )}
                       {order.status === "awaiting_payment" && (
                         <small>
-                          {localPreview
-                            ? "Preview only — no funds are collected or credited."
-                            : "Waiting for verified payment confirmation"}
+                          {order.payment_method
+                            ? `Household selected ${paymentMethodLabel[order.payment_method] ?? "a payment method"}; payment confirmation is pending.`
+                            : "Waiting for the household to choose a payment method."}
                         </small>
                       )}
                     </div>
@@ -296,8 +285,8 @@ export default function VendorDashboard({
       </div>
       <div className="vendor-footnote">
         <ShieldCheck size={15} /> A changed basket pauses shopping until the
-        household approves it. No payment is collected or implied by this
-        preview.
+        household approves it. Payment status updates only after provider
+        confirmation.
       </div>
     </>
   );

@@ -6,7 +6,7 @@ export const money = (amount: number, currency = "NGN") =>
   }).format(amount);
 
 export const statusLabel: Record<string, string> = {
-  awaiting_payment: "Awaiting payment",
+  awaiting_payment: "Choose payment method",
   confirmed: "Confirmed",
   shopping: "Shopping",
   awaiting_customer_approval: "Needs approval",

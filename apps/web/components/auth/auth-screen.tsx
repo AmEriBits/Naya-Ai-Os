@@ -22,7 +22,8 @@ export default function AuthScreen({
   notice,
   onGoogle,
   onForgotPassword,
-  onDemo,
+  onCreateAccount,
+  workspaceConfigured,
 }: {
   email: string;
   setEmail: (v: string) => void;
@@ -34,7 +35,8 @@ export default function AuthScreen({
   notice: string;
   onGoogle: () => void;
   onForgotPassword: () => void;
-  onDemo: (role?: "household" | "vendor") => void;
+  onCreateAccount: (role: "household" | "vendor") => void;
+  workspaceConfigured: boolean;
 }) {
   return (
     <div className="auth-screen">
@@ -72,19 +74,26 @@ export default function AuthScreen({
         <div className="auth-form-wrap">
           <span className="eyebrow">WELCOME BACK</span>
           <h2>Good to see you.</h2>
-          <p>Sign in to your GoShop workspace or open the demo.</p>
+          <p>Sign in, or create a household or vendor account.</p>
           <div className="auth-workspace-actions" role="group" aria-label="Choose a workspace">
-            <button type="button" onClick={() => onDemo("household")} disabled={busy}>
+            <button type="button" onClick={() => onCreateAccount("household")} disabled={busy}>
               <span className="auth-workspace-icon"><Home size={19} /></span>
-              <span>Household</span>
-              <small>Sign in as a household</small>
+              <span>Create household account</span>
+              <small>Start a household workspace</small>
             </button>
-            <button type="button" onClick={() => onDemo("vendor")} disabled={busy}>
+            <button type="button" onClick={() => onCreateAccount("vendor")} disabled={busy}>
               <span className="auth-workspace-icon"><Store size={19} /></span>
-              <span>Vendor</span>
-              <small>Sign in as a vendor</small>
+              <span>Create vendor account</span>
+              <small>Apply to serve local households</small>
             </button>
           </div>
+          {!workspaceConfigured && (
+            <div className="notice notice-error">
+              GoShop sign-in is paused until the Supabase publishable key is
+              configured. No account will be created or signed in before the
+              real workspace database is connected.
+            </div>
+          )}
           {notice && <div className="notice notice-success">{notice}</div>}
           {error && <div className="notice notice-error">{error}</div>}
           <form onSubmit={onSubmit}>
@@ -126,7 +135,7 @@ export default function AuthScreen({
             <button
               className="button button-primary auth-submit"
               type="submit"
-              disabled={busy}
+              disabled={busy || !workspaceConfigured}
             >
               {busy ? <LoaderCircle className="spin" size={16} /> : null}
               Sign in securely <ArrowRight size={16} />
@@ -137,21 +146,13 @@ export default function AuthScreen({
             className="button button-light auth-google"
             type="button"
             onClick={onGoogle}
-            disabled={busy}
+            disabled={busy || !workspaceConfigured}
           >
             <Globe2 size={16} /> Continue with Google
           </button>
           <p className="auth-invite-note">
             New to GoShop? <a href="/signup">Create an account</a>
           </p>
-          <button
-            className="button button-light auth-demo"
-            type="button"
-            onClick={() => onDemo()}
-            disabled={busy}
-          >
-            <Sparkles size={16} /> Explore the investor demo
-          </button>
           <div className="auth-security">
             <ShieldCheck size={15} /> Secured by your private GoShop workspace
           </div>

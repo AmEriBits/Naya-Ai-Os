@@ -1,7 +1,9 @@
 node_modules/
+.pnpm-store/
 dist/
 **/.next/
 .next/
+**/.expo/
 .turbo/
 .vercel/
 backend/supabase/.temp/

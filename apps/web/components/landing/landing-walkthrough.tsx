@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Check,
-  Clock3,
   ChevronRight,
+  CreditCard,
   Pause,
   Play,
   RotateCcw,
@@ -37,26 +37,26 @@ const walkthroughSteps = [
   },
   {
     label: "03 / YOUR APPROVAL",
-    title: "Accepting creates a record.",
-    body: "The accepted quote is recorded as awaiting_payment. No payment is collected and shopping does not start.",
+    title: "Choose a payment method.",
+    body: "After accepting a quote, choose the payment path that works for your household.",
     icon: ShieldCheck,
-    status: "awaiting_payment",
+    status: "Choose payment method",
     items: [
-      "Your quote choice is recorded",
-      "No funds are collected or held",
-      "Vendor fulfilment does not start",
+      "GoShop Pay now",
+      "GoShop Flex / Pay Month End",
+      "GoShop Group buying",
     ],
   },
   {
-    label: "04 / PAYMENT NOT CONNECTED",
-    title: "The pilot stops here.",
-    body: "Payment and fulfilment are not connected in the current pilot.",
-    icon: Clock3,
-    status: "Awaiting payment setup",
+    label: "04 / PAYMENT CONFIRMATION",
+    title: "Shopping starts after confirmation.",
+    body: "Your selected payment method is attached to the order. The vendor begins after payment is confirmed.",
+    icon: CreditCard,
+    status: "Payment method selected",
     items: [
-      "No payment is collected",
-      "No escrow or funds held",
-      "No shopping or delivery starts",
+      "Review the total before paying",
+      "Use an eligible GoShop Flex option",
+      "Join a Group buying order",
     ],
   },
 ];
@@ -117,7 +117,7 @@ export default function LandingWalkthrough() {
             </h2>
             <p>
               See the intended path from a grocery request to a vendor quote.
-              The current pilot stops at awaiting_payment.
+              Follow the order from your quote choice to selecting a payment method.
             </p>
             <button
               className="landing-walkthrough-play"
@@ -130,7 +130,7 @@ export default function LandingWalkthrough() {
               Play the GoShop walkthrough <ArrowRight size={16} />
             </button>
             <small>
-              Illustrative product preview · no payment or fulfilment
+              Illustrative preview · Pay now, Flex, or Group buying
             </small>
           </div>
           <button
@@ -172,7 +172,7 @@ export default function LandingWalkthrough() {
                 <span>List</span>
                 <span>Choose</span>
                 <span>Approve</span>
-                <span>Awaiting payment</span>
+                <span>Payment method</span>
               </div>
             </div>
             <span className="walkthrough-preview-play">

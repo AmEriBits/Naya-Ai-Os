@@ -13,8 +13,6 @@ export default function SetupHousehold({
   setServiceArea,
   familySize,
   setFamilySize,
-  localPreview,
-  onSkipLocal,
 }: {
   onSubmit: (e: FormEvent) => void;
   busy: boolean;
@@ -27,8 +25,6 @@ export default function SetupHousehold({
   setServiceArea: (v: string) => void;
   familySize: string;
   setFamilySize: (v: string) => void;
-  localPreview: boolean;
-  onSkipLocal: () => void;
 }) {
   return (
     <div className="onboarding-card">
@@ -96,14 +92,6 @@ export default function SetupHousehold({
           household <ArrowRight size={16} />
         </button>
       </form>
-      {localPreview && (
-        <button
-          className="button button-light preview-skip"
-          onClick={onSkipLocal}
-        >
-          View the empty household dashboard
-        </button>
-      )}
     </div>
   );
 }

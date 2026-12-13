@@ -70,8 +70,8 @@ export default function AdminDashboard({
         <StatCard
           icon={Wallet}
           label="Payments"
-          value="Not connected"
-          note="No funds held or paid by app"
+          value="3 options"
+          note="Pay now · Flex · Group buying"
           tone="blue"
         />
       </div>
@@ -133,10 +133,7 @@ export default function AdminDashboard({
             <div>
               <span className="eyebrow">CUSTOMER CARE</span>
               <h3>Open delivery disputes</h3>
-              <p>
-                Resolution is recorded; any refund still needs a connected
-                payment provider.
-              </p>
+              <p>Resolution and refund request status are recorded here.</p>
             </div>
           </div>
           {loading ? (

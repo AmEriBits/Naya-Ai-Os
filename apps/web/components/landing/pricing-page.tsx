@@ -87,6 +87,11 @@ export default function PricingPage({
                     ? "Core beta access"
                     : "Planned · not yet purchasable"}
                 </small>
+                <div className="pricing-flex-limit">
+                  <span>PROPOSED FLEX CEILING*</span>
+                  <strong>{plan.proposedFlexCeiling}</strong>
+                  <small>Plan sets a maximum; lender approval sets your actual limit.</small>
+                </div>
                 <div className="pricing-plan-details">
                   <h3>Included in this plan</h3>
                   <ul>
@@ -132,7 +137,10 @@ export default function PricingPage({
           </div>
           <p className="pricing-plan-note">
             These are proposed prices, not active subscriptions. AI usage limits
-            and any service fees will be published before paid plans open.
+            and any service fees will be published before paid plans open. *Flex
+            ceilings are illustrative proposals, not active credit offers. A
+            plan only sets a possible maximum; a lender must independently
+            assess and approve each household.
           </p>
         </section>
 
@@ -232,7 +240,7 @@ export default function PricingPage({
                             {status === "live" && <Check size={12} />}
                             {status === "not-included" && <Minus size={12} />}
                             {status === "not-live" && <Clock3 size={12} />}
-                            {statusLabel[status]}
+                            {("customValues" in row ? row.customValues?.[index] : undefined) ?? statusLabel[status]}
                           </span>
                         </td>
                       ))}
@@ -247,11 +255,13 @@ export default function PricingPage({
         <section className="pricing-boundaries">
           <div>
             <span className="eyebrow">IMPORTANT TO KNOW</span>
-            <h2>Plan fees are not shopping money.</h2>
+            <h2>A plan can set a ceiling, not promise credit.</h2>
             <p>
-              The plan price covers GoShop features only. A basket’s vendor
-              price, delivery, utilities, and any third-party service are
-              separate costs and must be shown clearly before purchase.
+              The proposed tier ceilings show the most a plan could support.
+              They are not available credit or an approval. Any GoShop Flex / Pay
+              Month End facility would require a separate lender, an individual
+              affordability review, and clear repayment terms. Plan fees,
+              groceries, and delivery remain separate costs.
             </p>
           </div>
           <ul>
@@ -260,17 +270,17 @@ export default function PricingPage({
               today.
             </li>
             <li>
-              <Clock3 size={16} /> Accepting a quote currently records
-              awaiting_payment only.
+              <Clock3 size={16} /> Each order can use Pay now, Flex / Pay Month
+              End, or Group buying.
             </li>
             <li>
-              <Minus size={16} /> No payment, escrow, delivery, or payout is
-              available in the beta.
+              <Minus size={16} /> Shopping starts after payment is confirmed;
+              plan fees stay separate from basket totals.
             </li>
-            <li>
-              <Minus size={16} /> No plan guarantees savings, live market
-              prices, or delivery times.
-            </li>
+              <li>
+                <Minus size={16} /> No plan guarantees credit approval, savings,
+                live market prices, or delivery times.
+              </li>
           </ul>
         </section>
 
