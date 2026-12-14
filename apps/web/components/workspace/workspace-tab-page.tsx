@@ -19,6 +19,7 @@ import { money, paymentMethodLabel, statusLabel } from "@/app/lib/format";
 import type { Role } from "@/app/types";
 import type { ShoppingRequest } from "@/app/lib/workspace-types";
 import AdminComingSoonDashboard from "@/components/workspace/admin-coming-soon-dashboard";
+import type { AdminPreviewSection } from "@/components/workspace/admin-coming-soon-data";
 
 export default function WorkspaceTabPage({
   role,
@@ -365,7 +366,7 @@ export default function WorkspaceTabPage({
         </TabPage>
       );
     const comingSoon: Record<
-      string,
+      AdminPreviewSection,
       { icon: LucideIcon; description: string }
     > = {
       Sales: {
@@ -403,8 +404,11 @@ export default function WorkspaceTabPage({
           "Courier and live delivery tracking are not connected yet.",
       },
     };
-    const upcoming = comingSoon[tab];
-    if (upcoming)
+    const previewSection = Object.keys(comingSoon).find(
+      (section): section is AdminPreviewSection => section === tab,
+    );
+    const upcoming = previewSection ? comingSoon[previewSection] : undefined;
+    if (previewSection && upcoming)
       return (
         <TabPage
           icon={upcoming.icon}
@@ -412,7 +416,7 @@ export default function WorkspaceTabPage({
           title={tab}
           description={upcoming.description}
         >
-          <AdminComingSoonDashboard section={tab as keyof typeof comingSoon} />
+          <AdminComingSoonDashboard section={previewSection} />
         </TabPage>
       );
   }
