@@ -1,7 +1,15 @@
 :root {
   font-family: Karla, sans-serif;
-  color: #25343d;
-  background: #f5f7f8;
+  color: #29343a;
+  background: #f5f1e8;
+  --admin-ink: #29343a;
+  --admin-muted: #68766f;
+  --admin-line: #e5ece7;
+  --admin-green: #163b35;
+  --admin-green-dark: #102d28;
+  --admin-mint: #e5ece7;
+  --admin-cream: #f5f1e8;
+  --admin-orange: #d9a85b;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   font-weight: 400;
@@ -15,7 +23,7 @@ body {
   margin: 0;
   min-width: 360px;
   min-height: 100vh;
-  background: #f5f7f8;
+  background: #f5f1e8;
 }
 
 button,
@@ -182,14 +190,21 @@ button:disabled {
   font-size: 9px;
 }
 
+.admin-nav-item > .coming-soon-label {
+  color: #8b744b;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
 .admin-nav-item:hover,
 .admin-nav-item.is-active {
-  background: #edf3f5;
-  color: #416a7b;
+  background: #e5ece7;
+  color: #163b35;
 }
 
 .admin-nav-item.is-active > svg {
-  color: #557a8c;
+  color: #163b35;
 }
 
 .live-indicator {
@@ -347,7 +362,7 @@ button:disabled {
 
 .admin-eyebrow,
 .panel-kicker {
-  color: #557a8c;
+  color: #3f6f5e;
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 1.35px;
@@ -355,7 +370,7 @@ button:disabled {
 
 .page-heading h1 {
   margin: 8px 0 5px;
-  color: #2d414d;
+  color: #163b35;
   font:
     500 clamp(28px, 3.2vw, 38px)/1.08 "Cormorant Garamond",
     Georgia,
@@ -402,13 +417,13 @@ button:disabled {
 }
 
 .tone-blue {
-  background: #edf2f7;
-  color: #587a95;
+  background: #e5ece7;
+  color: #3f6f5e;
 }
 
 .tone-green {
   background: #edf5f0;
-  color: #58816a;
+  color: #3f6f5e;
 }
 
 .tone-peach {
@@ -535,7 +550,7 @@ button:disabled {
   width: 100%;
   min-height: 12px;
   border-radius: 6px 6px 3px 3px;
-  background: linear-gradient(180deg, #8ca9b7, #557a8c);
+  background: linear-gradient(180deg, #83a994, #3f6f5e);
 }
 
 .bar-column small {
@@ -575,7 +590,7 @@ button:disabled {
 }
 
 .queue-link:hover strong {
-  color: #557a8c;
+  color: #163b35;
 }
 
 .queue-icon {
@@ -598,8 +613,8 @@ button:disabled {
 }
 
 .queue-order {
-  background: #edf2f7;
-  color: #587a95;
+  background: #e5ece7;
+  color: #3f6f5e;
 }
 
 .queue-link > span:nth-child(2) {
@@ -650,7 +665,7 @@ button:disabled {
   padding: 4px 0;
   border: 0;
   background: transparent;
-  color: #557a8c;
+  color: #163b35;
   font-size: 10px;
   font-weight: 700;
 }
@@ -682,8 +697,8 @@ button:disabled {
 }
 
 .compact-order {
-  background: #edf2f7;
-  color: #587a95;
+  background: #e5ece7;
+  color: #3f6f5e;
 }
 
 .compact-copy {
@@ -720,8 +735,8 @@ button:disabled {
   align-items: center;
   padding: 0 8px;
   border-radius: 20px;
-  background: #edf2f7;
-  color: #617c91;
+  background: #e5ece7;
+  color: #3f6f5e;
   font-size: 9px;
   font-weight: 700;
   text-transform: capitalize;
@@ -754,8 +769,8 @@ button:disabled {
 .status-shopping,
 .status-confirmed,
 .status-ready_for_handoff {
-  background: #edf2f7;
-  color: #587a95;
+  background: #e5ece7;
+  color: #3f6f5e;
 }
 
 .table-controls {
@@ -857,12 +872,12 @@ button:disabled {
 }
 
 .small-primary {
-  background: #557a8c;
+  background: #163b35;
   color: #fff;
 }
 
 .small-primary:hover:not(:disabled) {
-  background: #426a7a;
+  background: #102d28;
 }
 
 .small-secondary {
@@ -1020,8 +1035,8 @@ button:disabled {
   height: 68px;
   align-items: center;
   padding: 0 30px;
-  border-bottom: 1px solid #e6eaed;
-  background: #fff;
+  border-bottom: 1px solid #e5ece7;
+  background: #f5f1e8;
 }
 
 .admin-auth,
@@ -1029,16 +1044,16 @@ button:disabled {
   width: min(440px, calc(100% - 32px));
   margin: 10vh auto 0;
   padding: 30px;
-  border: 1px solid #e2e9ec;
+  border: 1px solid #e5ece7;
   border-radius: 16px;
-  background: #fff;
+  background: #fffdf8;
   box-shadow: 0 18px 55px rgb(37 52 61 / 4%);
 }
 
 .admin-auth h1,
 .admin-message h1 {
   margin: 9px 0 7px;
-  color: #2d414d;
+  color: #163b35;
   font:
     500 36px/1.08 "Cormorant Garamond",
     Georgia,
@@ -1077,8 +1092,8 @@ button:disabled {
 }
 
 .admin-auth input:focus {
-  border-color: #82a8b7;
-  box-shadow: 0 0 0 3px #e5eef1;
+  border-color: #6b9283;
+  box-shadow: 0 0 0 3px #e5ece7;
 }
 
 .admin-auth form .admin-primary {
@@ -1094,14 +1109,14 @@ button:disabled {
   padding: 0 12px;
   border: 0;
   border-radius: 8px;
-  background: #557a8c;
+  background: #163b35;
   color: #fff;
   font-size: 11px;
   font-weight: 700;
 }
 
 .admin-primary:hover:not(:disabled) {
-  background: #426a7a;
+  background: #102d28;
 }
 
 .admin-auth > small {
@@ -1109,12 +1124,31 @@ button:disabled {
   font-size: 10px;
 }
 
+.auth-config-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid #e7dcc2;
+  border-radius: 9px;
+  background: #fbf6e9;
+  color: #756447;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.auth-config-note code {
+  color: #163b35;
+  font-size: 9px;
+}
+
 .admin-message {
   text-align: center;
 }
 
 .admin-message > svg {
-  color: #557a8c;
+  color: #3f6f5e;
 }
 
 .admin-message .admin-error {
@@ -1147,8 +1181,8 @@ button:disabled {
 }
 
 .preview-entry:hover {
-  border-color: #b6c8cf;
-  background: #edf3f5;
+  border-color: #a9c1b1;
+  background: #e5ece7;
 }
 
 .admin-message > p {

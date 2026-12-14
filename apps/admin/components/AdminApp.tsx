@@ -51,27 +51,6 @@ export default function AdminApp() {
     );
   }
 
-  if (!supabase) {
-    return (
-      <main className="admin-app">
-        <header className="auth-header">
-          <AdminBrand />
-        </header>
-        <section className="admin-message">
-          <ShieldCheck size={24} />
-          <h1>Connect the staging backend</h1>
-          <p>
-            Set the public Supabase URL and anon key in the local environment to
-            load the restricted admin console.
-          </p>
-          <button className="preview-entry" onClick={() => setDemoMode(true)}>
-            Explore dashboard demo
-          </button>
-        </section>
-      </main>
-    );
-  }
-
   if (!session) {
     return (
       <main className="admin-app">
@@ -85,6 +64,14 @@ export default function AdminApp() {
             Admin access is assigned by an authorized operator. It cannot be
             self-granted.
           </p>
+          {!supabase && (
+            <div className="auth-config-note" role="status">
+              Local sign-in is unavailable until
+              <code>NEXT_PUBLIC_SUPABASE_URL</code> and
+              <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> are set in
+              <code>apps/admin/.env.local</code>.
+            </div>
+          )}
           {error && (
             <div className="admin-error" role="alert">
               <AlertCircle size={16} />
@@ -110,7 +97,11 @@ export default function AdminApp() {
               onChange={(event) => setPassword(event.target.value)}
               required
             />
-            <button className="admin-primary" type="submit" disabled={busy}>
+            <button
+              className="admin-primary"
+              type="submit"
+              disabled={busy || !supabase}
+            >
               {busy ? "Signing in…" : "Sign in"} <ArrowRight size={16} />
             </button>
           </form>

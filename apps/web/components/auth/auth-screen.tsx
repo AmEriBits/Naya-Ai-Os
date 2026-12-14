@@ -120,7 +120,11 @@ export default function AuthScreen({
               </button>
             </div>
           )}
-          {notice && <div className="notice notice-success">{notice}</div>}
+          {notice && (
+            <div className="notice notice-success" role="status" aria-live="polite">
+              {notice}
+            </div>
+          )}
           {error && <div className="notice notice-error">{error}</div>}
           {busy && (
             <div className="auth-progress" role="status" aria-live="polite">

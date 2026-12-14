@@ -43,6 +43,7 @@ import type {
 import type { SignupDraft } from "@/app/types/onboarding";
 
 const SIGNUP_DRAFT_KEY = "goshop-firebase-signup-draft";
+const SIGNUP_NOTICE_KEY = "goshop-firebase-signup-notice";
 
 function firebaseErrorMessage(error: unknown) {
   const code =
@@ -194,6 +195,13 @@ export default function useNayaApp() {
     const timeout = window.setTimeout(() => setFeedbackToast(""), 4200);
     return () => window.clearTimeout(timeout);
   }, [feedbackToast]);
+
+  useEffect(() => {
+    const notice = sessionStorage.getItem(SIGNUP_NOTICE_KEY);
+    if (!notice) return;
+    sessionStorage.removeItem(SIGNUP_NOTICE_KEY);
+    setSignupNotice(notice);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1044,6 +1052,7 @@ export default function useNayaApp() {
       setAuthEmail(draft.email.trim());
       setAuthPassword("");
       setSignupNotice(verificationMessage);
+      sessionStorage.setItem(SIGNUP_NOTICE_KEY, verificationMessage);
       setBusy(false);
       router.replace("/login");
     } catch (error) {

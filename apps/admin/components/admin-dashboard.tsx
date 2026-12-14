@@ -41,7 +41,12 @@ type Section =
 
 const navigation: {
   group: string;
-  items: { label: Section; icon: LucideIcon; live?: boolean }[];
+  items: {
+    label: Section;
+    icon: LucideIcon;
+    live?: boolean;
+    comingSoon?: boolean;
+  }[];
 }[] = [
   {
     group: "Workspace",
@@ -58,23 +63,23 @@ const navigation: {
   {
     group: "Insights",
     items: [
-      { label: "Sales", icon: CircleDollarSign },
-      { label: "Analytics", icon: BarChart3 },
+      { label: "Sales", icon: CircleDollarSign, comingSoon: true },
+      { label: "Analytics", icon: BarChart3, comingSoon: true },
     ],
   },
   {
     group: "Growth",
     items: [
-      { label: "Marketing", icon: Megaphone },
-      { label: "CRM", icon: Users },
-      { label: "SaaS plans", icon: Wallet },
+      { label: "Marketing", icon: Megaphone, comingSoon: true },
+      { label: "CRM", icon: Users, comingSoon: true },
+      { label: "SaaS plans", icon: Wallet, comingSoon: true },
     ],
   },
   {
     group: "Operations",
     items: [
-      { label: "AI usage", icon: BrainCircuit },
-      { label: "Logistics", icon: Truck },
+      { label: "AI usage", icon: BrainCircuit, comingSoon: true },
+      { label: "Logistics", icon: Truck, comingSoon: true },
     ],
   },
 ];
@@ -1211,7 +1216,7 @@ export default function AdminDashboard({
             filteredNavigation.map((group) => (
               <section className="nav-group" key={group.group}>
                 <span className="nav-group-title">{group.group}</span>
-                {group.items.map(({ label, icon: Icon, live }) => (
+                {group.items.map(({ label, icon: Icon, live, comingSoon }) => (
                   <button
                     key={label}
                     className={`admin-nav-item ${section === label ? "is-active" : ""}`}
@@ -1220,7 +1225,9 @@ export default function AdminDashboard({
                   >
                     <Icon size={17} strokeWidth={1.8} />
                     <span>{label}</span>
-                    {demoMode ? (
+                    {comingSoon ? (
+                      <small className="coming-soon-label">Coming soon</small>
+                    ) : demoMode ? (
                       <small>Preview</small>
                     ) : live ? (
                       <i
@@ -1296,7 +1303,7 @@ export default function AdminDashboard({
               section !== "Vendor review" &&
               section !== "Orders" &&
               section !== "Disputes" && (
-                <span className="demo-chip page-demo-chip">DEMO MODULE</span>
+                <span className="demo-chip page-demo-chip">COMING SOON</span>
               )}
           </div>
           {error && (
