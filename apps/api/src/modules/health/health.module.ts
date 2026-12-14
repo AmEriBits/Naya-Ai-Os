@@ -29,8 +29,21 @@ export class HealthController {
   }
 }
 
+@Controller()
+export class ApiRootController {
+  @Get()
+  getRoot() {
+    return {
+      status: "ok" as const,
+      service: "goshop-api" as const,
+      health: "/api/health",
+      documentation: "/docs",
+    };
+  }
+}
+
 @Module({
-  controllers: [HealthController],
+  controllers: [HealthController, ApiRootController],
   providers: [HealthService],
 })
 export class HealthModule {}

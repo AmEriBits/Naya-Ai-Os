@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 
 import { money, paymentMethodLabel, statusLabel } from "@/app/lib/format";
 import type { Role } from "@/app/types";
-import type { ShoppingRequest } from "@/app/lib/supabase";
+import type { ShoppingRequest } from "@/app/lib/workspace-types";
 
 export default function WorkspaceTabPage({
   role,

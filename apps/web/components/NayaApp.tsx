@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Clock3, ShieldCheck } from "lucide-react";
+import { Clock3, LoaderCircle, ShieldCheck } from "lucide-react";
 import AuthScreen from "@/components/auth/auth-screen";
 import ResetPasswordScreen from "@/components/auth/reset-password-screen";
 import SignupScreen from "@/components/auth/signup-screen";
@@ -11,10 +11,12 @@ import VendorOnboarding from "@/components/onboarding/vendor-onboarding";
 import QuoteDialog from "@/components/requests/quote-dialog";
 import ShoppingRequestDialog from "@/components/requests/shopping-request-dialog";
 import AdminDashboard from "@/components/workspace/admin-dashboard";
+import AdminAccountsPage from "@/components/workspace/admin-accounts-page";
 import VendorDashboard from "@/components/workspace/vendor-dashboard";
 import HouseholdWorkspacePages from "@/components/workspace/household-workspace-pages";
 import WorkspaceTabPage from "@/components/workspace/workspace-tab-page";
 import WorkspaceFrame from "@/components/workspace/workspace-frame";
+import GoShopBrand from "@/components/ui/goshop-brand";
 import useNayaApp from "@/app/hooks/useNayaApp";
 
 export default function NayaApp() {
@@ -44,6 +46,22 @@ export default function NayaApp() {
         startLabel={app.session ? "Open workspace" : "Create an account"}
       />
     );
+  if (
+    app.workspaceEntryLoading
+  )
+    return (
+      <main className="workspace-loading-screen" role="status" aria-live="polite">
+        <div className="workspace-loading-card">
+          <GoShopBrand tone="dark" compact />
+          <span className="workspace-loading-icon">
+            <LoaderCircle className="spin" size={23} />
+          </span>
+          <h1>Getting your GoShop workspace ready</h1>
+          <p>Securely loading your workspace and latest activity…</p>
+          <div className="workspace-loading-track"><span /></div>
+        </div>
+      </main>
+    );
   if (app.pathname === "/signup" && !app.session)
     return (
       <SignupScreen
@@ -51,7 +69,7 @@ export default function NayaApp() {
         error={app.error}
         onSubmit={app.createAccount}
         defaultRole={app.signupRole}
-        workspaceConfigured={app.accountsConfigured}
+        initialEmail={app.authEmail}
       />
     );
   if (app.passwordRecovery && app.session)
@@ -62,13 +80,18 @@ export default function NayaApp() {
         onSubmit={app.completePasswordReset}
       />
     );
-  if (!app.session || app.pathname === "/login")
+  if (app.pathname === "/admin/login" || !app.session || app.pathname === "/login")
     return (
       <AuthScreen
         email={app.authEmail}
         setEmail={app.setAuthEmail}
         password={app.authPassword}
         setPassword={app.setAuthPassword}
+        adminMode={app.pathname === "/admin/login"}
+        signInRole={app.signInRole}
+        setSignInRole={app.setSignInRole}
+        vendorBusinessName={app.signInBusinessName}
+        setVendorBusinessName={app.setSignInBusinessName}
         onSubmit={app.handleAuth}
         busy={app.busy}
         error={app.error}
@@ -76,35 +99,8 @@ export default function NayaApp() {
         onGoogle={() => app.handleGoogleAuth()}
         onForgotPassword={app.sendPasswordReset}
         onCreateAccount={app.startSignup}
-        workspaceConfigured={app.accountsConfigured}
       />
     );
-  if (
-    app.role === "admin" &&
-    !app.localMode &&
-    app.setupState === "ready" &&
-    !app.loading
-  )
-    return (
-      <main className="admin-app-redirect">
-        <span className="eyebrow">SEPARATE OPERATIONS APP</span>
-        <h1>GoShop Admin has its own workspace.</h1>
-        <p>
-          Continue to the restricted operations console and sign in with your
-          operator account.
-        </p>
-        <a
-          className="button button-primary"
-          href={process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}
-        >
-          Open admin console <ArrowRight size={15} />
-        </a>
-        <button className="landing-login" onClick={app.signOut}>
-          Sign out
-        </button>
-      </main>
-    );
-
   const householdPageCopy: Record<string, { title: string; description: string }> = {
     Overview: {
       title: "A little more room to breathe.",
@@ -150,9 +146,11 @@ export default function NayaApp() {
         ? app.tab === "Overview"
           ? "Your shop, running smoothly."
           : app.tab
-        : app.tab === "Overview"
-          ? "GoShop operations, at a glance."
-          : app.tab;
+        : app.tab === "Accounts"
+          ? "GoShop user accounts"
+          : app.tab === "Overview"
+            ? "GoShop operations, at a glance."
+            : app.tab;
   const pageDescription =
     app.role === "household"
       ? householdPageCopy[app.tab]?.description ?? "Household workspace"
@@ -160,9 +158,11 @@ export default function NayaApp() {
         ? app.tab === "Overview"
           ? "See real household requests and send a clear, itemized quote."
           : `Manage ${app.tab.toLowerCase()} in your vendor workspace.`
-        : app.tab === "Overview"
-          ? "Review live orders, vendor applications, disputes, and payment states."
-          : `Review ${app.tab.toLowerCase()} in the restricted operations workspace.`;
+        : app.tab === "Accounts"
+          ? "Review sign-in activity and manage account access."
+          : app.tab === "Overview"
+            ? "Review live orders, vendor applications, disputes, and payment states."
+            : `Review ${app.tab.toLowerCase()} in the restricted operations workspace.`;
 
   return (
     <WorkspaceFrame
@@ -171,6 +171,8 @@ export default function NayaApp() {
       localMode={app.localMode}
       liveStatus={app.liveStatus}
       sessionEmail={app.session.user.email ?? ""}
+      sessionName={app.session.user.displayName ?? app.session.user.user_metadata?.full_name ?? ""}
+      sessionAvatarUrl={app.session.user.photoURL ?? ""}
       hasVendorProfile={app.hasVendorProfile}
       tab={app.tab}
       setTab={app.setTab}
@@ -181,6 +183,9 @@ export default function NayaApp() {
       pageTitle={pageTitle}
       pageDescription={pageDescription}
       outstandingQuotes={app.outstandingQuotes}
+      busy={app.busy}
+      toast={app.feedbackToast}
+      clearToast={() => app.setFeedbackToast("")}
     >
       {app.setupState === "no-household" && app.role === "household" && (
         <SetupHousehold
@@ -306,6 +311,16 @@ export default function NayaApp() {
                 app.setQuoteEta("");
                 app.setQuoteMessage("");
               }}
+            />
+          ) : app.role === "admin" && app.tab === "Accounts" ? (
+            <AdminAccountsPage
+              loading={app.loading && app.adminAccounts.length === 0}
+              accounts={app.adminAccounts}
+              nextPageToken={app.adminAccountsNextPageToken}
+              busy={app.busy}
+              onToggle={app.setAdminAccountDisabled}
+              onRevoke={app.revokeAdminAccountSessions}
+              onNextPage={app.loadMoreAdminAccounts}
             />
           ) : app.role === "admin" && app.tab !== "Overview" ? (
             <WorkspaceTabPage

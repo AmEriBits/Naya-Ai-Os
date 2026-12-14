@@ -1,6 +1,7 @@
-import { Body, Controller, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { FirebaseAuthGuard } from "./firebase-auth.guard";
 import { AuthService } from "./auth.service";
+import { FirebaseClaimsService } from "./firebase-claims.service";
 import type { FirebasePrincipal } from "../database/supabase.module";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { z } from "zod";
@@ -15,7 +16,17 @@ type ProfileBootstrapInput = z.infer<typeof profileBootstrapSchema>;
 @Controller("v1/auth")
 @ApiTags("Authentication")
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly firebaseClaims: FirebaseClaimsService,
+  ) {}
+
+  @Get("readiness")
+  @ApiOperation({ summary: "Check that Firebase Admin account setup is available" })
+  async readiness() {
+    await this.firebaseClaims.assertReady();
+    return { ready: true };
+  }
 
   /** Firebase owns account creation; this endpoint bootstraps the GoShop profile. */
   @Post("profile")

@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 
 import { ArrowRight, LoaderCircle, ShieldCheck } from "lucide-react";
 import GoShopBrand from "@/components/ui/goshop-brand";
+import PasswordField from "./password-field";
 
 export default function ResetPasswordScreen({
   busy,
@@ -59,10 +60,8 @@ export default function ResetPasswordScreen({
             <label className="field-label" htmlFor="reset-password">
               New password
             </label>
-            <input
-              className="text-input"
+            <PasswordField
               id="reset-password"
-              type="password"
               autoComplete="new-password"
               minLength={8}
               required
@@ -72,10 +71,8 @@ export default function ResetPasswordScreen({
             <label className="field-label" htmlFor="reset-password-confirm">
               Confirm new password
             </label>
-            <input
-              className="text-input"
+            <PasswordField
               id="reset-password-confirm"
-              type="password"
               autoComplete="new-password"
               minLength={8}
               required

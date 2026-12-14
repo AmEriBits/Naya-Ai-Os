@@ -2,7 +2,7 @@ import type { FormEvent } from "react";
 
 import { ArrowRight, X } from "lucide-react";
 
-import type { ShoppingRequest } from "@/app/lib/supabase";
+import type { ShoppingRequest } from "@/app/lib/workspace-types";
 
 import { money } from "@/app/lib/format";
 

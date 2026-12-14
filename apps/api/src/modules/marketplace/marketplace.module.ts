@@ -3,6 +3,8 @@ import { z } from "zod";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { FirebaseAuthGuard } from "../auth/firebase-auth.guard";
+import { AdminGuard } from "../auth/admin.guard";
+import { AuthModule } from "../auth/auth.module";
 import { SupabaseService } from "../database/supabase.module";
 import type { FirebasePrincipal } from "../database/supabase.module";
 
@@ -95,7 +97,7 @@ class SettlementsController {
 }
 
 @Controller("v1/admin/settlement-reconciliations")
-@UseGuards(FirebaseAuthGuard)
+@UseGuards(FirebaseAuthGuard, AdminGuard)
 @ApiTags("Settlement Reconciliation")
 @ApiBearerAuth()
 class SettlementReconciliationController {
@@ -146,5 +148,5 @@ class SettlementReconciliationController {
   }
 }
 
-@Module({ controllers: [MerchantsController, SettlementsController, SettlementReconciliationController] })
+@Module({ imports: [AuthModule], controllers: [MerchantsController, SettlementsController, SettlementReconciliationController] })
 export class MarketplaceModule {}

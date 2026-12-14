@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -5,11 +8,13 @@ import {
   ArrowUpRight,
   Bell,
   CalendarDays,
+  CircleCheck,
   ChevronRight,
   CircleHelp,
   CreditCard,
   FileText,
   Home,
+  LoaderCircle,
   Leaf,
   LogOut,
   MessageCircle,
@@ -20,7 +25,9 @@ import {
   Settings2,
   Store,
   Truck,
+  UserRound,
   Wallet,
+  X,
 } from "lucide-react";
 import GoShopBrand from "@/components/ui/goshop-brand";
 
@@ -36,6 +43,8 @@ export default function WorkspaceFrame({
   localMode,
   liveStatus,
   sessionEmail,
+  sessionName,
+  sessionAvatarUrl,
   hasVendorProfile,
   tab,
   setTab,
@@ -46,6 +55,9 @@ export default function WorkspaceFrame({
   pageTitle,
   pageDescription,
   outstandingQuotes,
+  busy,
+  toast,
+  clearToast,
   children,
 }: {
   role: Role;
@@ -53,6 +65,8 @@ export default function WorkspaceFrame({
   localMode: boolean;
   liveStatus: string;
   sessionEmail: string;
+  sessionName: string;
+  sessionAvatarUrl: string;
   hasVendorProfile: boolean;
   tab: string;
   setTab: (value: string) => void;
@@ -63,8 +77,40 @@ export default function WorkspaceFrame({
   pageTitle: string;
   pageDescription: string;
   outstandingQuotes: number;
+  busy: boolean;
+  toast: string;
+  clearToast: () => void;
   children: ReactNode;
 }) {
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileName = sessionName.trim() || sessionEmail.split("@")[0] || "GoShop member";
+  const avatarInitials = profileName
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!profileMenuRef.current?.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [profileMenuOpen]);
+
   const nav: NavItem[] =
     role === "household"
       ? [
@@ -102,6 +148,7 @@ export default function WorkspaceFrame({
             },
             { label: "Vendor review", mobileLabel: "Vendors", icon: Store },
             { label: "Disputes", mobileLabel: "Disputes", icon: ShieldCheck },
+            { label: "Accounts", mobileLabel: "Accounts", icon: UserRound },
           ];
   const pageEyebrow =
     role === "admin"
@@ -255,12 +302,104 @@ export default function WorkspaceFrame({
             >
               <LogOut size={15} /> Sign out
             </button>
-            <div className="top-avatar">
-              {(sessionEmail[0] ?? "N").toUpperCase()}
+            <div className="account-menu-anchor" ref={profileMenuRef}>
+              <button
+                className="top-avatar account-avatar-button"
+                type="button"
+                aria-label={`Open profile menu for ${profileName}`}
+                aria-haspopup="menu"
+                aria-expanded={profileMenuOpen}
+                onClick={() => setProfileMenuOpen((open) => !open)}
+              >
+                {sessionAvatarUrl ? (
+                  // Firebase Google accounts may provide an account photo.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={sessionAvatarUrl} alt="" />
+                ) : (
+                  <span>{avatarInitials || "G"}</span>
+                )}
+              </button>
+              {profileMenuOpen && (
+                <div className="account-menu" role="menu" aria-label="Profile menu">
+                  <div className="account-menu-identity">
+                    <div className="account-menu-avatar">
+                      {sessionAvatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={sessionAvatarUrl} alt="" />
+                      ) : (
+                        <span>{avatarInitials || "G"}</span>
+                      )}
+                    </div>
+                    <div className="account-menu-copy">
+                      <strong>{profileName}</strong>
+                      <span>{sessionEmail}</span>
+                    </div>
+                  </div>
+                  <div className="account-menu-workspace">
+                    <span className="account-menu-workspace-mark">
+                      {role === "household" ? "H" : role === "vendor" ? "V" : "G"}
+                    </span>
+                    <span>
+                      <strong>{workspaceName}</strong>
+                      <small>{workspaceSubtitle}</small>
+                    </span>
+                  </div>
+                  <div className="account-menu-divider" />
+                  <button
+                    className="account-menu-item"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setTab("Settings");
+                    }}
+                  >
+                    <UserRound size={17} /> Profile & preferences
+                  </button>
+                  <button
+                    className="account-menu-item"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setTab("Help center");
+                    }}
+                  >
+                    <CircleHelp size={17} /> Help center
+                  </button>
+                  <div className="account-menu-divider" />
+                  <button
+                    className="account-menu-item account-menu-signout"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      void onSignOut();
+                    }}
+                  >
+                    <LogOut size={17} /> Sign out
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
         <div className="content-wrap">
+          {busy && (
+            <div className="workspace-progress" role="status" aria-live="polite">
+              <LoaderCircle className="spin" size={15} />
+              Working on your update…
+            </div>
+          )}
+          {toast && (
+            <div className="goshop-toast" role="status" aria-live="polite">
+              <CircleCheck size={18} />
+              <span>{toast}</span>
+              <button type="button" onClick={clearToast} aria-label="Dismiss notification">
+                <X size={15} />
+              </button>
+            </div>
+          )}
           <div className="page-heading">
             <div>
               <div className="eyebrow">

@@ -15,6 +15,8 @@ import { z } from "zod";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { FirebaseAuthGuard } from "../auth/firebase-auth.guard";
+import { AdminGuard } from "../auth/admin.guard";
+import { AuthModule } from "../auth/auth.module";
 import { SupabaseService } from "../database/supabase.module";
 import type { FirebasePrincipal } from "../database/supabase.module";
 
@@ -106,7 +108,7 @@ class EmploymentController {
 }
 
 @Controller("v1/admin")
-@UseGuards(FirebaseAuthGuard)
+@UseGuards(FirebaseAuthGuard, AdminGuard)
 @ApiTags("Admin Reviews")
 @ApiBearerAuth()
 class AdminReviewsController {
@@ -144,5 +146,5 @@ class AdminReviewsController {
   }
 }
 
-@Module({ controllers: [KycController, EmploymentController, AdminReviewsController] })
+@Module({ imports: [AuthModule], controllers: [KycController, EmploymentController, AdminReviewsController] })
 export class VerificationModule {}

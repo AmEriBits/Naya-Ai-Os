@@ -4,6 +4,7 @@ export type SignupDraft =
       email: string;
       password: string;
       householdName: string;
+      address: string;
       serviceArea: string;
       familySize: string;
     }

@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Global,
   Injectable,
+  Logger,
   Module,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -15,10 +16,12 @@ export type FirebasePrincipal = {
   emailVerified: boolean;
   displayName: string | null;
   token: string;
+  role?: string;
 };
 
 @Injectable()
 export class SupabaseService {
+  private readonly logger = new Logger(SupabaseService.name);
   private readonly baseUrl: string;
   private readonly anonKey: string;
   private readonly privilegedKey?: string;
@@ -48,7 +51,12 @@ export class SupabaseService {
     const result = body ? JSON.parse(body) : null;
     if (!response.ok) {
       if (response.status === 401) {
-        throw new UnauthorizedException("GoShop session is invalid or expired");
+        const reason =
+          typeof result?.message === "string" ? result.message : "Invalid JWT";
+        this.logger.warn(`Supabase rejected Firebase token: ${reason}`);
+        throw new UnauthorizedException(
+          "Supabase rejected the Firebase session. Confirm Firebase third-party authentication is enabled for this Supabase project and uses Firebase project ID goshop-dev-1234, then sign in again.",
+        );
       }
       if (response.status === 403) {
         throw new ForbiddenException("This GoShop resource is not available to this account");

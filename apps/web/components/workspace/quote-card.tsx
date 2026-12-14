@@ -1,6 +1,6 @@
 import { Clock3, MapPin } from "lucide-react";
 
-import type { Quote } from "@/app/lib/supabase";
+import type { Quote } from "@/app/lib/workspace-types";
 
 import { money } from "@/app/lib/format";
 import QuoteRejectionAction from "@/components/workspace/quote-rejection-action";

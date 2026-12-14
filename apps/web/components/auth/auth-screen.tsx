@@ -10,12 +10,17 @@ import {
   Store,
 } from "lucide-react";
 import GoShopBrand from "@/components/ui/goshop-brand";
+import PasswordField from "./password-field";
 
 export default function AuthScreen({
   email,
   setEmail,
   password,
   setPassword,
+  signInRole,
+  setSignInRole,
+  vendorBusinessName,
+  setVendorBusinessName,
   onSubmit,
   busy,
   error,
@@ -23,12 +28,16 @@ export default function AuthScreen({
   onGoogle,
   onForgotPassword,
   onCreateAccount,
-  workspaceConfigured,
+  adminMode = false,
 }: {
   email: string;
   setEmail: (v: string) => void;
   password: string;
   setPassword: (v: string) => void;
+  signInRole: "household" | "vendor";
+  setSignInRole: (v: "household" | "vendor") => void;
+  vendorBusinessName: string;
+  setVendorBusinessName: (v: string) => void;
   onSubmit: (e: FormEvent) => void;
   busy: boolean;
   error: string;
@@ -36,7 +45,7 @@ export default function AuthScreen({
   onGoogle: () => void;
   onForgotPassword: () => void;
   onCreateAccount: (role: "household" | "vendor") => void;
-  workspaceConfigured: boolean;
+  adminMode?: boolean;
 }) {
   return (
     <div className="auth-screen">
@@ -72,10 +81,10 @@ export default function AuthScreen({
       </div>
       <div className="auth-main">
         <div className="auth-form-wrap">
-          <span className="eyebrow">WELCOME BACK</span>
-          <h2>Good to see you.</h2>
-          <p>Sign in, or create a household or vendor account.</p>
-          <div className="auth-workspace-actions" role="group" aria-label="Choose a workspace">
+          <span className="eyebrow">{adminMode ? "RESTRICTED ADMIN ACCESS" : "WELCOME BACK"}</span>
+          <h2>{adminMode ? "Admin sign in." : "Good to see you."}</h2>
+          <p>{adminMode ? "Use your GoShop operator account to continue." : "Sign in, or create a household or vendor account."}</p>
+          {!adminMode && <div className="auth-workspace-actions" role="group" aria-label="Choose a workspace">
             <button type="button" onClick={() => onCreateAccount("household")} disabled={busy}>
               <span className="auth-workspace-icon"><Home size={19} /></span>
               <span>Create household account</span>
@@ -86,17 +95,53 @@ export default function AuthScreen({
               <span>Create vendor account</span>
               <small>Apply to serve local households</small>
             </button>
-          </div>
-          {!workspaceConfigured && (
-            <div className="notice notice-error">
-              GoShop sign-in is paused until the Supabase publishable key is
-              configured. No account will be created or signed in before the
-              real workspace database is connected.
-            </div>
-          )}
+          </div>}
           {notice && <div className="notice notice-success">{notice}</div>}
           {error && <div className="notice notice-error">{error}</div>}
+          {busy && (
+            <div className="auth-progress" role="status" aria-live="polite">
+              <LoaderCircle className="spin" size={15} />
+              Signing in and preparing your workspace…
+            </div>
+          )}
+          {!adminMode && <><div className="auth-signin-role-label">Sign in to your</div>
+          <div className="auth-signin-role" role="group" aria-label="Sign in as">
+            <button
+              type="button"
+              className={signInRole === "household" ? "selected" : ""}
+              aria-pressed={signInRole === "household"}
+              onClick={() => setSignInRole("household")}
+              disabled={busy}
+            >
+              <Home size={15} /> Household
+            </button>
+            <button
+              type="button"
+              className={signInRole === "vendor" ? "selected" : ""}
+              aria-pressed={signInRole === "vendor"}
+              onClick={() => setSignInRole("vendor")}
+              disabled={busy}
+            >
+              <Store size={15} /> Vendor
+            </button>
+          </div></>}
           <form onSubmit={onSubmit}>
+            {!adminMode && signInRole === "vendor" && (
+              <>
+                <label className="field-label" htmlFor="auth-vendor-business-name">
+                  Registered business name
+                </label>
+                <input
+                  className="text-input"
+                  id="auth-vendor-business-name"
+                  value={vendorBusinessName}
+                  onChange={(event) => setVendorBusinessName(event.target.value)}
+                  placeholder="Enter the exact name used at signup"
+                  autoComplete="organization"
+                  required
+                />
+              </>
+            )}
             <label className="field-label" htmlFor="auth-email">
               Email address
             </label>
@@ -113,15 +158,12 @@ export default function AuthScreen({
             <label className="field-label" htmlFor="auth-password">
               Password
             </label>
-            <input
-              className="text-input"
+            <PasswordField
               id="auth-password"
-              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
               autoComplete="current-password"
-              minLength={8}
               required
             />
             <button
@@ -135,24 +177,25 @@ export default function AuthScreen({
             <button
               className="button button-primary auth-submit"
               type="submit"
-              disabled={busy || !workspaceConfigured}
+              disabled={busy}
             >
               {busy ? <LoaderCircle className="spin" size={16} /> : null}
               Sign in securely <ArrowRight size={16} />
             </button>
           </form>
-          <div className="auth-provider-divider">OR</div>
+          {!adminMode && <><div className="auth-provider-divider">OR</div>
           <button
             className="button button-light auth-google"
             type="button"
             onClick={onGoogle}
-            disabled={busy || !workspaceConfigured}
+            disabled={busy}
           >
             <Globe2 size={16} /> Continue with Google
-          </button>
-          <p className="auth-invite-note">
+          </button></>}
+          {!adminMode && <p className="auth-invite-note">
             New to GoShop? <a href="/signup">Create an account</a>
-          </p>
+          </p>}
+          {adminMode && <p className="auth-invite-note"><a href="/login">Return to GoShop sign in</a></p>}
           <div className="auth-security">
             <ShieldCheck size={15} /> Secured by your private GoShop workspace
           </div>

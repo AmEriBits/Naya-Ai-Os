@@ -19,23 +19,25 @@ This is a monorepo: the web, mobile, admin, and API applications are independent
 
 The GoShop web app lives in `apps/web`. In the Vercel project settings, set **Root Directory** to `apps/web`, choose the **Next.js** framework preset, and leave Output Directory at the framework default (`.next`). The app's `vercel.json` runs the workspace install and web build from the repository root. Add the web app's environment variables in Vercel; never add `.env.local` files or server secrets to Git.
 
-The existing web/admin applications remain Supabase-first. The new API is a separate, explicitly scoped migration target. Do not write the same workflow through both Supabase and the NestJS API; migrate one complete workflow at a time.
+The household/vendor web application uses Firebase Authentication and the NestJS API for profile, workspace, and shopping operations. The API forwards each Firebase token to Supabase, where existing row-level security and transactional RPCs remain in force. The separate admin application under `apps/admin` still uses its existing Supabase client.
 
 ## Local setup
 
-Requirements: Node 22 or newer, pnpm 11, and a Supabase project.
+Requirements: Node 22 or newer, pnpm 11, a Firebase project, and a Supabase project.
 
-1. Create a fresh Supabase staging project and apply all migrations in order from `backend/supabase/migrations/`. Do not use the Lovable or production project.
-2. Copy `apps/web/.env.example` to `apps/web/.env.local` and set the Supabase staging URL/key plus the Firebase web configuration. Set `NEXT_PUBLIC_ADMIN_URL` in the web app file. Copy `.env.example` to `apps/admin/.env.local` and set its Supabase URL/key. Next.js reads environment files from each app directory.
+1. Use the configured Supabase project and apply all migrations in order from `backend/supabase/migrations/`.
+2. Copy `apps/web/.env.example` to `apps/web/.env.local` and set the Firebase web configuration, `NEXT_PUBLIC_API_URL=http://localhost:3002/api`, and `NEXT_PUBLIC_ADMIN_URL=http://localhost:3001`. The web app does not need Supabase credentials. Copy `.env.example` to `apps/admin/.env.local` and set its Supabase URL/key for the separate admin app.
 3. Install dependencies from the repository root with `pnpm install`.
-4. Run the household/vendor app with `pnpm dev` at `http://localhost:3000`. Run the separate admin app with `pnpm --filter @naya/admin dev` at `http://localhost:3001`.
-5. Enable Email/Password and Google providers in Firebase Authentication, add local and staging domains to Firebase Authorized domains, and configure Firebase as a third-party provider in Supabase Authentication. Apply `backend/supabase/migrations/202612130001_firebase_auth.sql` and deploy the `setSupabaseAuthenticatedRole` Firebase function. Household users create their household after sign-in; vendor applicants remain pending until an operator verifies them. Signup draft data is used only to prefill onboarding, never to grant access.
-6. Deploy the `interpret-shopping-list` Supabase Edge Function. Set `OPENAI_API_KEY` and optional `OPENAI_MODEL` as backend function secrets; the browser never receives the AI key. A database-enforced limit allows 30 list interpretations per authenticated user each UTC day.
-7. Grant admin access only to a trusted operator, using the Supabase SQL editor after confirming the user ID: `insert into public.admin_users (user_id, granted_by) values ('<operator-user-uuid>', '<granting-operator-uuid>');`. The admin role cannot be self-selected or self-granted.
+4. Copy `apps/api/.env.example` to `apps/api/.env` and configure the Firebase project ID, Supabase URL and publishable key, plus any server-only integration keys you use.
+5. Add a Firebase Admin service-account JSON outside the repository, then set `GOOGLE_APPLICATION_CREDENTIALS` in `apps/api/.env` to its absolute path. The API uses this credential to add the Supabase `authenticated` claim after Firebase verifies the user; no Firebase Cloud Function is required. Never commit or share this credential.
+6. Run the API with `pnpm dev:api` at `http://localhost:3002/api` and the household/vendor web app with `pnpm dev` at `http://localhost:3000`.
+7. Enable Email/Password and Google providers in Firebase Authentication, add local and staging domains to Firebase Authorized domains, and configure Firebase as a third-party provider in Supabase Authentication. Household users create their household after sign-in; vendor applicants remain pending until an operator verifies them. Signup draft data only prefills onboarding and never grants access.
+8. Set `OPENAI_API_KEY` and optional `OPENAI_MODEL` in `apps/api/.env` for MarketMate AI; the browser never receives the AI key. A database-enforced limit allows 30 list interpretations per authenticated user each UTC day.
+9. Grant admin access only to a trusted operator, using the Supabase SQL editor after confirming the user ID: `insert into public.admin_users (user_id, granted_by) values ('<operator-user-uuid>', '<granting-operator-uuid>');`. The admin role cannot be self-selected or self-granted.
 
-Add the local development URL and the exact staging URL to Supabase Auth's redirect allowlist. Use the Supabase CLI with the backend work directory, for example `supabase --workdir backend link --project-ref <project-ref>`, followed by `supabase --workdir backend db push` and `supabase --workdir backend functions deploy interpret-shopping-list`. Configure AI secrets in the Supabase dashboard or the CLI without committing them or exposing them in frontend settings.
+Add the local development URL and the exact staging URL to Supabase Auth's redirect allowlist. Use the Supabase CLI with the backend work directory, for example `supabase --workdir backend link --project-ref <project-ref>`, followed by `supabase --workdir backend db push`.
 
-For Firebase Authentication and Paystack test checkout setup, see [`docs/FIREBASE_PAYSTACK_SETUP.md`](docs/FIREBASE_PAYSTACK_SETUP.md). Firebase web sign-in is wired in the app; the Supabase profile-mapping migration and trusted Firebase role-claim function must be deployed before Firebase users can access shared database records. Keep Paystack credentials server-only.
+For Firebase Authentication and Paystack test checkout setup, see [`docs/FIREBASE_PAYSTACK_SETUP.md`](docs/FIREBASE_PAYSTACK_SETUP.md). The Supabase profile-mapping migration and API-side Firebase Admin role assignment must be configured before Firebase users can access shared database records. Keep Paystack credentials in the API environment only.
 
 ## Modular monolith and mobile development
 
@@ -70,11 +72,11 @@ The mobile app currently provides a health check and local Zustand state. It is 
 - Vendor basket-change proposals with a household approval gate; declining pauses the order until the vendor revises and resubmits.
 - Household delivery confirmation or issue reporting, vendor verification, and admin dispute-resolution notes through guarded RPCs.
 - Admin read access to platform queues is gated by operator-granted membership in `admin_users`.
-- Household signup and vendor applications through Firebase Authentication. Sign-in routes to the database-backed household or vendor workspace once the Firebase-to-profile migration and trusted role claim are deployed; vendor applications remain pending until admin approval. Signup data is onboarding draft data only. Household delivery addresses are collected after sign-in.
+- Household signup and vendor applications through Firebase Authentication. The NestJS API creates the GoShop profile and routes the user to the household or vendor workspace; vendor applications remain pending until admin approval. Signup data prefills onboarding, and household delivery addresses are collected after sign-in.
 
 ## Local preview mode
 
-If Supabase is not configured, choose **Explore the working preview** on the setup screen. This starts with an empty browser-local workspace so you can enter a household, a vendor, a request, and quotes, then click through the order timeline and admin review. Preview data is stored only in that browser and is not shared with another device or account. The preview can skip the funding gate to demonstrate fulfilment, but it never represents that money was collected or paid. List interpretation in preview is basic line splitting, not the AI service. Use Supabase for shared, authenticated, live operation.
+Browser-local preview is disabled. The household/vendor app requires Firebase Authentication and the NestJS API for real accounts and workspaces; use the configured services for persistent, shared data.
 
 ## Not connected yet
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { FirebaseAuthGuard } from "../auth/firebase-auth.guard";
+import { AuthModule } from "../auth/auth.module";
 import { SupabaseService } from "../database/supabase.module";
 import type { FirebasePrincipal } from "../database/supabase.module";
 
@@ -30,6 +31,11 @@ export class HouseholdController {
   @Post()
   async create(@Body(new ZodValidationPipe(householdSchema)) body: z.infer<typeof householdSchema>, @Req() req: AuthRequest) {
     await this.supabase.bootstrapProfile(req.user);
+    const existing = await this.supabase.request<{ households?: Record<string, unknown> | null }[]>(
+      "household_members?select=households(household_id,name,delivery_address,service_area,family_size,created_at)&order=joined_at.asc&limit=1",
+      req.user,
+    );
+    if (existing[0]?.households) return existing[0].households;
     const householdId = await this.supabase.request<string>("rpc/create_household", req.user, {
       method: "POST",
       body: JSON.stringify({ p_name: body.name, p_address: body.address, p_service_area: body.serviceArea, p_family_size: body.familySize }),
@@ -39,5 +45,5 @@ export class HouseholdController {
   }
 }
 
-@Module({ controllers: [HouseholdController] })
+@Module({ imports: [AuthModule], controllers: [HouseholdController] })
 export class HouseholdModule {}

@@ -16,7 +16,7 @@ import {
   Truck,
 } from "lucide-react";
 
-import type { Quote, ShoppingRequest } from "@/app/lib/supabase";
+import type { Quote, ShoppingRequest } from "@/app/lib/workspace-types";
 
 import { money, statusLabel } from "@/app/lib/format";
 
@@ -59,7 +59,7 @@ export default function HouseholdDashboard({
   onVoice: () => void;
   onAccept: (id: string) => void;
   onReject: (id: string, reason: string) => void;
-  onPaymentMethod: (orderId: string, method: import("@/app/lib/supabase").OrderPaymentMethod) => void;
+  onPaymentMethod: (orderId: string, method: import("@/app/lib/workspace-types").OrderPaymentMethod) => void;
   onConfirm: (id: string, issue?: string) => void;
   onBasketDecision: (id: string, approve: boolean) => void;
   busy: boolean;

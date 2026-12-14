@@ -18,6 +18,7 @@ import { z } from "zod";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { FirebaseAuthGuard } from "../auth/firebase-auth.guard";
+import { AuthModule } from "../auth/auth.module";
 import { SupabaseService } from "../database/supabase.module";
 import type { FirebasePrincipal } from "../database/supabase.module";
 
@@ -181,5 +182,5 @@ class PaystackWebhookController {
   }
 }
 
-@Module({ controllers: [CheckoutController, CheckoutRedemptionController, PaystackWebhookController] })
+@Module({ imports: [AuthModule], controllers: [CheckoutController, CheckoutRedemptionController, PaystackWebhookController] })
 export class PaymentsModule {}

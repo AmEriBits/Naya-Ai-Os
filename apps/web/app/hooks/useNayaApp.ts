@@ -6,6 +6,7 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -14,9 +15,9 @@ import {
   verifyPasswordResetCode,
 } from "firebase/auth";
 import type { User as FirebaseUser } from "firebase/auth";
-import { isConfigured, supabase } from "@/app/lib/supabase";
+import { apiConfigured, apiRequest } from "@/app/lib/api";
 import { firebaseAuth, firebaseConfigured } from "@/app/lib/firebase";
-import type { OrderPaymentMethod, Quote, ShoppingRequest } from "@/app/lib/supabase";
+import type { AdminAccount, OrderPaymentMethod, Quote, ShoppingRequest } from "@/app/lib/workspace-types";
 import {
   localPreviewKey,
   localSession,
@@ -34,8 +35,8 @@ function firebaseErrorMessage(error: unknown) {
       ? String(error.code)
       : "";
   const messages: Record<string, string> = {
-    "auth/invalid-credential": "That email and password combination was not recognized.",
-    "auth/user-not-found": "No account was found for that email address.",
+    "auth/invalid-credential": "The email or password was not recognized. If you haven’t registered, create a household or vendor account.",
+    "auth/user-not-found": "No GoShop account was found for that email.",
     "auth/wrong-password": "That email and password combination was not recognized.",
     "auth/email-already-in-use": "An account already exists for this email. Sign in instead.",
     "auth/weak-password": "Choose a stronger password with at least 8 characters.",
@@ -60,27 +61,27 @@ function signupDraftFor(user: FirebaseUser) {
   }
 }
 
+function emailVerificationSettings() {
+  return {
+    url: `${window.location.origin}/login`,
+    handleCodeInApp: false,
+  };
+}
+
 function toAppSession(user: FirebaseUser, profileId = user.uid): AppSession {
   const onboarding = signupDraftFor(user);
   return {
     user: {
       id: profileId,
       email: user.email,
+      displayName: user.displayName,
+      photoURL: user.photoURL,
       user_metadata: {
         full_name: user.displayName ?? "",
         ...(onboarding ? { onboarding } : {}),
       },
     },
   };
-}
-
-async function waitForSupabaseRoleClaim(user: FirebaseUser) {
-  for (let attempt = 0; attempt < 15; attempt += 1) {
-    const token = await user.getIdTokenResult(attempt > 0);
-    if (token.claims.role === "authenticated") return true;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  return false;
 }
 
 export default function useNayaApp() {
@@ -94,6 +95,7 @@ export default function useNayaApp() {
     return new URLSearchParams(window.location.search).get("tab") || "Overview";
   });
   const [loading, setLoading] = useState(true);
+  const [workspaceEntryLoading, setWorkspaceEntryLoading] = useState(false);
   const [requests, setRequests] = useState<ShoppingRequest[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [vendorName, setVendorName] = useState("");
@@ -103,10 +105,13 @@ export default function useNayaApp() {
   const [orders, setOrders] = useState<Record<string, any>[]>([]);
   const [adminVendors, setAdminVendors] = useState<Record<string, any>[]>([]);
   const [adminDisputes, setAdminDisputes] = useState<Record<string, any>[]>([]);
+  const [adminAccounts, setAdminAccounts] = useState<AdminAccount[]>([]);
+  const [adminAccountsNextPageToken, setAdminAccountsNextPageToken] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [hasHousehold, setHasHousehold] = useState(false);
   const [hasVendorProfile, setHasVendorProfile] = useState(false);
   const [error, setError] = useState("");
+  const [feedbackToast, setFeedbackToast] = useState("");
   const [busy, setBusy] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [listText, setListText] = useState("");
@@ -125,6 +130,8 @@ export default function useNayaApp() {
   const [quoteMessage, setQuoteMessage] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [signInRole, setSignInRole] = useState<"household" | "vendor">("household");
+  const [signInBusinessName, setSignInBusinessName] = useState("");
   const [signupNotice, setSignupNotice] = useState("");
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [passwordResetCode, setPasswordResetCode] = useState("");
@@ -141,6 +148,17 @@ export default function useNayaApp() {
   const [signupRole, setSignupRole] = useState<SignupDraft["role"]>("household");
   const listUploadRef = useRef<HTMLInputElement>(null);
   const appliedSignupDraft = useRef<string | null>(null);
+  const signupInProgress = useRef(false);
+  const loginWorkspaceIntent = useRef<{
+    role: Role;
+    businessName: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!feedbackToast) return;
+    const timeout = window.setTimeout(() => setFeedbackToast(""), 4200);
+    return () => window.clearTimeout(timeout);
+  }, [feedbackToast]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -204,8 +222,9 @@ export default function useNayaApp() {
   }, [pathname]);
 
   const loadWorkspace = useCallback(
-    async (activeSession: AppSession) => {
-      if (!supabase) {
+    async (activeSession: AppSession, roleOverride?: Role) => {
+      const activeRole = roleOverride ?? role;
+      if (!apiConfigured) {
         if (!localMode) return;
         setLoading(true);
         setError("");
@@ -214,14 +233,14 @@ export default function useNayaApp() {
         setActiveHouseholdName(db.household?.name ?? "");
         const localVendor =
           db.vendors.find((item) => item.user_id === activeSession.user.id) ??
-          (role === "vendor" ? db.vendors[0] : undefined);
+          (activeRole === "vendor" ? db.vendors[0] : undefined);
         setHasVendorProfile(Boolean(localVendor));
-        if (role === "household") {
+        if (activeRole === "household") {
           setSetupState(db.household ? "ready" : "no-household");
           setRequests(db.requests);
           setQuotes(db.quotes.filter((quote) => quote.status === "submitted"));
           setOrders(db.orders);
-        } else if (role === "vendor") {
+        } else if (activeRole === "vendor") {
           const vendor = localVendor;
           setVendorName(vendor?.business_name ?? "");
           if (!vendor) setSetupState("no-vendor");
@@ -255,97 +274,88 @@ export default function useNayaApp() {
       }
       setLoading(true);
       setError("");
-      const { data: memberships, error: membershipError } = await supabase
-        .from("household_members")
-        .select("household_id, households(name, delivery_address, family_size)")
-        .eq("user_id", activeSession.user.id)
-        .limit(1);
-      if (membershipError) {
-        setError(membershipError.message);
-        setLoading(false);
-        return;
-      }
-      const household = memberships?.[0]?.households as {
-        name?: string;
-      } | null;
-      setActiveHouseholdName(household?.name ?? "");
-      const { data: agent, error: agentError } = await supabase
-        .from("agent_profiles")
-        .select("agent_id, business_name, verification_status, service_area")
-        .eq("user_id", activeSession.user.id)
-        .maybeSingle();
-      if (agentError) {
-        setError(agentError.message);
-        setLoading(false);
-        return;
-      }
-      setHasHousehold(Boolean(household));
-      setHasVendorProfile(Boolean(agent));
-      setVendorName(agent?.business_name ?? "");
-      if (appliedSignupDraft.current !== activeSession.user.id) {
-        const draft = activeSession.user.user_metadata?.onboarding;
-        if (draft && typeof draft === "object") {
-          setHouseholdName(
-            typeof draft.householdName === "string" ? draft.householdName : "",
-          );
-          setHouseholdServiceArea(
-            typeof draft.serviceArea === "string" && draft.role === "household"
-              ? draft.serviceArea
-              : "",
-          );
-          setFamilySize(
-            typeof draft.familySize === "string" ? draft.familySize : "4",
-          );
-          setBusinessName(
-            typeof draft.businessName === "string" ? draft.businessName : "",
-          );
-          setVendorContactName(
-            typeof draft.contactName === "string" ? draft.contactName : "",
-          );
-          setVendorPhone(typeof draft.phone === "string" ? draft.phone : "");
-          setVendorCategory(
-            typeof draft.category === "string" ? draft.category : "",
-          );
-          setServiceArea(
-            typeof draft.serviceArea === "string" && draft.role === "vendor"
-              ? draft.serviceArea
-              : "",
-          );
+      try {
+        const workspace = await apiRequest<{
+          profileId: string;
+          isAdmin: boolean;
+          households: { households?: { name?: string } | null }[];
+          agent: { business_name?: string; verification_status?: string } | null;
+          requests: ShoppingRequest[];
+          quotes: Quote[];
+          orders: Record<string, any>[];
+          vendors: Record<string, any>[];
+          disputes: Record<string, any>[];
+        }>(`/v1/me/workspace?type=${activeRole}`);
+        const household = workspace.households?.[0]?.households ?? null;
+        const agent = workspace.agent;
+        setActiveHouseholdName(household?.name ?? "");
+        setHasHousehold(Boolean(household));
+        setHasVendorProfile(Boolean(agent));
+        setVendorName(agent?.business_name ?? "");
+        setIsAdmin(workspace.isAdmin);
+        if (activeRole === "admin" && workspace.isAdmin) {
+          const accountPage = await apiRequest<{
+            users: AdminAccount[];
+            nextPageToken: string | null;
+          }>("/v1/admin/accounts");
+          setAdminAccounts(accountPage.users ?? []);
+          setAdminAccountsNextPageToken(accountPage.nextPageToken ?? null);
+        } else if (!workspace.isAdmin) {
+          setAdminAccounts([]);
+          setAdminAccountsNextPageToken(null);
         }
-        appliedSignupDraft.current = activeSession.user.id;
-      }
-      const { data: adminFlag } = await supabase.rpc("is_current_user_admin");
-      setIsAdmin(Boolean(adminFlag));
-      if (pathname === "/login" || pathname === "/signup") {
-        const metadataRole = activeSession.user.user_metadata?.onboarding?.role;
-        const nextRole: Role = adminFlag
-          ? "admin"
-          : household
-            ? "household"
-            : agent
-              ? "vendor"
-              : metadataRole === "vendor"
+
+        if (appliedSignupDraft.current !== activeSession.user.id) {
+          const draft = activeSession.user.user_metadata?.onboarding;
+          if (draft && typeof draft === "object") {
+            setHouseholdName(typeof draft.householdName === "string" ? draft.householdName : "");
+            setAddress(typeof draft.address === "string" ? draft.address : "");
+            setHouseholdServiceArea(typeof draft.serviceArea === "string" && draft.role === "household" ? draft.serviceArea : "");
+            setFamilySize(typeof draft.familySize === "string" ? draft.familySize : "4");
+            setBusinessName(typeof draft.businessName === "string" ? draft.businessName : "");
+            setVendorContactName(typeof draft.contactName === "string" ? draft.contactName : "");
+            setVendorPhone(typeof draft.phone === "string" ? draft.phone : "");
+            setVendorCategory(typeof draft.category === "string" ? draft.category : "");
+            setServiceArea(typeof draft.serviceArea === "string" && draft.role === "vendor" ? draft.serviceArea : "");
+          }
+          appliedSignupDraft.current = activeSession.user.id;
+        }
+
+        if (pathname === "/login" || pathname === "/signup" || pathname === "/admin/login") {
+          const metadataRole = activeSession.user.user_metadata?.onboarding?.role;
+          const nextRole: Role = workspace.isAdmin
+            ? "admin"
+            : roleOverride
+              ? roleOverride
+              : household
+              ? "household"
+              : agent
                 ? "vendor"
-                : "household";
-        setRole(nextRole);
-        goTo(`/app/${nextRole}`);
-        setLoading(false);
-        return;
-      }
-      if (
-        role === "household" &&
-        pathname.endsWith("/household") &&
-        !household &&
-        (agent || adminFlag)
-      ) {
-        const nextRole: Role = adminFlag ? "admin" : "vendor";
-        setRole(nextRole);
-        goTo(`/app/${nextRole}`);
-        setLoading(false);
-        return;
-      }
-      if (role === "admin") {
-        if (!adminFlag) {
+                : metadataRole === "vendor"
+                  ? "vendor"
+                  : "household";
+          setRole(nextRole);
+          goTo(`/app/${nextRole}`);
+          setFeedbackToast(
+            nextRole === "admin"
+              ? "Welcome to GoShop operations."
+              : nextRole === "vendor" && agent
+                ? "Welcome back. Your vendor workspace is ready."
+                : nextRole === "household" && household
+                  ? "Welcome back. Your household workspace is ready."
+                  : "Welcome back. Finish setting up your workspace.",
+          );
+          setLoading(false);
+          return;
+        }
+        if (activeRole === "household" && pathname.endsWith("/household") && !household && (agent || workspace.isAdmin)) {
+          const nextRole: Role = workspace.isAdmin ? "admin" : "vendor";
+          setRole(nextRole);
+          goTo(`/app/${nextRole}`);
+          setLoading(false);
+          return;
+        }
+        if (activeRole === "admin" && !workspace.isAdmin) {
           setSetupState("admin-denied");
           setOrders([]);
           setAdminVendors([]);
@@ -353,120 +363,24 @@ export default function useNayaApp() {
           setLoading(false);
           return;
         }
-        setOrders([]);
-        setAdminVendors([]);
-        setAdminDisputes([]);
-        setSetupState("ready");
-        setLoading(false);
-        return;
-      }
-      if (role === "household") {
-        setSetupState(household ? "ready" : "no-household");
-      } else if (!agent) {
-        setSetupState("no-vendor");
-      } else if (agent.verification_status !== "verified") {
-        setSetupState("pending-vendor");
-      } else {
-        setSetupState("ready");
-      }
-      if (role === "household") {
-        if (!household) {
-          setRequests([]);
-          setQuotes([]);
-          setLoading(false);
-          return;
-        }
-        const { data, error: reqError } = await supabase
-          .from("shopping_requests")
-          .select(
-            "request_id,title,status,budget_limit,created_at,request_items(request_item_id,item_name,quantity,unit,preferred_brand)",
-          )
-          .order("created_at", { ascending: false })
-          .limit(30);
-        if (reqError) setError(reqError.message);
-        setRequests((data ?? []) as ShoppingRequest[]);
-        const ids = (data ?? []).map((r) => r.request_id);
-        if (ids.length) {
-          const { data: quoteRows, error: quoteError } = await supabase
-            .from("quotes")
-            .select(
-              "quote_id,request_id,total_amount,currency,delivery_estimate,expires_at,status,rejection_reason,agent_profiles(agent_id,business_name,rating_average,service_area),shopping_requests(title),quote_items(item_name,quantity,unit,unit_price,availability,proposed_substitution)",
-            )
-            .in("request_id", ids)
-            .eq("status", "submitted")
-            .order("created_at", { ascending: false });
-          if (quoteError) setError(quoteError.message);
-          setQuotes((quoteRows ?? []) as unknown as Quote[]);
-        } else setQuotes([]);
-        const { data: householdOrders, error: householdOrderError } =
-          await supabase
-            .from("orders")
-            .select(
-              "order_id,status,payment_method,total_amount,currency,created_at,quotes(agent_profiles(business_name)),order_events(event_type,note,occurred_at),order_basket_changes(change_id,previous_total,proposed_total,currency,items_snapshot,reason,status,created_at,decided_at)",
-            )
-            .in("status", [
-              "awaiting_payment",
-              "confirmed",
-              "shopping",
-              "awaiting_customer_approval",
-              "ready_for_handoff",
-              "out_for_delivery",
-              "delivered",
-              "completed",
-              "disputed",
-            ])
-            .order("created_at", { ascending: false })
-            .limit(30);
-        if (householdOrderError) setError(householdOrderError.message);
-        setOrders(
-          (householdOrders ?? []).map((order) => ({
-            ...order,
-            order_basket_changes: [...(order.order_basket_changes ?? [])].sort(
-              (a, b) => a.created_at.localeCompare(b.created_at),
-            ),
-          })) as unknown as Record<string, any>[],
-        );
-      } else if (agent?.verification_status === "verified") {
-        const { data, error: reqError } = await supabase
-          .from("shopping_requests")
-          .select(
-            "request_id,title,status,budget_limit,created_at,request_items(request_item_id,item_name,quantity,unit,preferred_brand)",
-          )
-          .in("status", ["published", "quoted"])
-          .order("created_at", { ascending: true })
-          .limit(30);
-        if (reqError) setError(reqError.message);
-        setRequests((data ?? []) as ShoppingRequest[]);
-        setQuotes([]);
-        const { data: orderRows, error: orderError } = await supabase
-          .from("orders")
-          .select(
-            "order_id,status,payment_method,total_amount,currency,created_at,items_snapshot,households(name),quotes(agent_id,agent_profiles(business_name)),order_events(event_type,note,occurred_at),order_basket_changes(change_id,previous_total,proposed_total,currency,items_snapshot,reason,status,created_at,decided_at)",
-          )
-          .in("status", [
-            "awaiting_payment",
-            "confirmed",
-            "shopping",
-            "awaiting_customer_approval",
-            "ready_for_handoff",
-            "out_for_delivery",
-            "delivered",
-            "disputed",
-          ])
-          .order("created_at", { ascending: false })
-          .limit(30);
-        if (orderError) setError(orderError.message);
-        setOrders(
-          (orderRows ?? []).map((order) => ({
-            ...order,
-            order_basket_changes: [...(order.order_basket_changes ?? [])].sort(
-              (a, b) => a.created_at.localeCompare(b.created_at),
-            ),
-          })) as unknown as Record<string, any>[],
-        );
-      } else {
-        setRequests([]);
-        setQuotes([]);
+        if (activeRole === "admin") setSetupState("ready");
+        else if (activeRole === "household") setSetupState(household ? "ready" : "no-household");
+        else if (!agent) setSetupState("no-vendor");
+        else if (agent.verification_status !== "verified") setSetupState("pending-vendor");
+        else setSetupState("ready");
+
+        setRequests(workspace.requests ?? []);
+        setQuotes(workspace.quotes ?? []);
+        setOrders((workspace.orders ?? []).map((order) => ({
+          ...order,
+          order_basket_changes: [...(order.order_basket_changes ?? [])].sort(
+            (a, b) => String(a.created_at).localeCompare(String(b.created_at)),
+          ),
+        })));
+        setAdminVendors(workspace.vendors ?? []);
+        setAdminDisputes(workspace.disputes ?? []);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : "Could not load your GoShop workspace.");
       }
       setLoading(false);
     },
@@ -483,10 +397,15 @@ export default function useNayaApp() {
       setLoading(false);
       return;
     }
+    const auth = firebaseAuth;
     let active = true;
-    const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (!active) return;
       if (!user) {
+        loginWorkspaceIntent.current = null;
+        setAdminAccounts([]);
+        setAdminAccountsNextPageToken(null);
+        setWorkspaceEntryLoading(false);
         setSession(null);
         setRequests([]);
         setQuotes([]);
@@ -499,47 +418,149 @@ export default function useNayaApp() {
         return;
       }
 
-      setLoading(true);
-      setError("");
-      if (!supabase) {
-        setSession(null);
-        setError("GoShop workspace setup is incomplete. Connect the Supabase project URL and publishable key before creating or opening an account.");
-        setBusy(false);
+      if (signupInProgress.current) {
         setLoading(false);
         return;
       }
 
+      if (!user.emailVerified) {
+        loginWorkspaceIntent.current = null;
+        setSession(null);
+        setWorkspaceEntryLoading(false);
+        setRequests([]);
+        setQuotes([]);
+        setOrders([]);
+        setHasHousehold(false);
+        setHasVendorProfile(false);
+        setIsAdmin(false);
+        setBusy(true);
+        setLoading(true);
+        setError("");
+        try {
+          await sendEmailVerification(user, emailVerificationSettings());
+          setSignupNotice(
+            `Please verify ${user.email ?? "your email address"}. We sent you a fresh verification link.`,
+          );
+        } catch (error) {
+          setError(firebaseErrorMessage(error));
+        } finally {
+          try {
+            await firebaseSignOut(auth);
+          } finally {
+            setBusy(false);
+            setLoading(false);
+          }
+        }
+        return;
+      }
+
+      setWorkspaceEntryLoading(true);
+      setLoading(true);
+      setError("");
       try {
-        const hasRoleClaim = await waitForSupabaseRoleClaim(user);
-        if (!hasRoleClaim) {
-          setSession(null);
-          setError("Firebase account is ready, but the GoShop access claim is not configured yet. Deploy the Firebase auth claim function, then sign in again.");
-          setBusy(false);
-          setLoading(false);
-          return;
+        const onboarding = signupDraftFor(user);
+        const fullName = user.displayName ??
+          (typeof onboarding?.contactName === "string"
+            ? onboarding.contactName
+            : typeof onboarding?.householdName === "string"
+              ? onboarding.householdName
+              : undefined);
+        let token = await user.getIdToken();
+        let bootstrap = await apiRequest<{
+          profile: { user_id?: string } | null;
+          roleRefreshRequired: boolean;
+        }>("/v1/auth/profile", {
+          method: "POST",
+          body: JSON.stringify({ fullName }),
+          token,
+        });
+        if (bootstrap.roleRefreshRequired) {
+          token = await user.getIdToken(true);
+          bootstrap = await apiRequest("/v1/auth/profile", {
+            method: "POST",
+            body: JSON.stringify({ fullName }),
+            token,
+          });
         }
-        const { data: profileId, error: profileError } = await supabase.rpc(
-          "ensure_firebase_profile",
-          { p_full_name: user.displayName ?? null },
-        );
-        if (profileError || typeof profileId !== "string") {
-          setSession(null);
-          setError(profileError?.message ?? "Could not create a GoShop profile for this Firebase account.");
-          setBusy(false);
-          setLoading(false);
-          return;
+        if (onboarding?.role === "household" &&
+            typeof onboarding.householdName === "string" &&
+            typeof onboarding.address === "string" &&
+            typeof onboarding.serviceArea === "string") {
+          await apiRequest("/v1/households", {
+            method: "POST",
+            body: JSON.stringify({
+              name: onboarding.householdName,
+              address: onboarding.address,
+              serviceArea: onboarding.serviceArea,
+              familySize: Number(onboarding.familySize ?? 4),
+            }),
+          });
+        } else if (onboarding?.role === "vendor" &&
+            typeof onboarding.contactName === "string" &&
+            typeof onboarding.phone === "string" &&
+            typeof onboarding.businessName === "string" &&
+            typeof onboarding.serviceArea === "string" &&
+            typeof onboarding.category === "string") {
+          await apiRequest("/v1/vendors/application", {
+            method: "POST",
+            body: JSON.stringify({
+              contactName: onboarding.contactName,
+              phone: onboarding.phone,
+              businessName: onboarding.businessName,
+              serviceArea: onboarding.serviceArea,
+              agentType: onboarding.category,
+            }),
+          });
         }
+        const requestedWorkspace = loginWorkspaceIntent.current;
+        if (requestedWorkspace) {
+          const workspaceIdentity = await apiRequest<{
+            agent: { business_name?: string } | null;
+            households: { households?: unknown | null }[];
+            isAdmin: boolean;
+          }>(`/v1/me/workspace?type=${requestedWorkspace.role}`, { token });
+          if (requestedWorkspace.role === "admin" && !workspaceIdentity.isAdmin) {
+            throw new Error("This account is not authorized for GoShop admin. Use an account granted admin access.");
+          } else if (requestedWorkspace.role !== "admin" && workspaceIdentity.isAdmin) {
+            throw new Error("This is an admin account. Sign in at the GoShop admin login page.");
+          } else if (requestedWorkspace.role === "vendor") {
+            const normalizeBusinessName = (value: string) =>
+              value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+            const savedName = workspaceIdentity.agent?.business_name ?? "";
+            if (!savedName) {
+              throw new Error("No vendor profile is linked to this email. Check the email or choose Household sign-in.");
+            }
+            if (normalizeBusinessName(savedName) !== normalizeBusinessName(requestedWorkspace.businessName)) {
+              throw new Error("That business name doesn’t match the vendor account linked to this email. Check the spelling and try again.");
+            }
+          } else if (
+            workspaceIdentity.agent &&
+            !workspaceIdentity.households?.some((item) => item.households)
+          ) {
+            throw new Error("This email is linked to a vendor account. Choose Vendor sign-in to continue.");
+          }
+        }
+        const profileId = bootstrap.profile?.user_id;
+        if (typeof profileId !== "string") throw new Error("Could not create a GoShop profile for this Firebase account.");
         const activeSession = toAppSession(user, profileId);
         if (active) {
           setSession(activeSession);
           setBusy(false);
-          await loadWorkspace(activeSession);
+          await loadWorkspace(activeSession, requestedWorkspace?.role);
+          loginWorkspaceIntent.current = null;
+          setWorkspaceEntryLoading(false);
           localStorage.removeItem(SIGNUP_DRAFT_KEY);
         }
       } catch (error) {
         if (!active) return;
         setSession(null);
+        setWorkspaceEntryLoading(false);
         setError(firebaseErrorMessage(error));
+        try {
+          if (firebaseAuth) await firebaseSignOut(firebaseAuth);
+        } catch {
+          // Keep the profile setup error visible if the local sign-out fails.
+        }
         setBusy(false);
         setLoading(false);
       }
@@ -551,45 +572,13 @@ export default function useNayaApp() {
   }, [loadWorkspace, localMode]);
 
   useEffect(() => {
-    if (session && (supabase || localMode)) void loadWorkspace(session);
+    if (session && (apiConfigured || localMode)) void loadWorkspace(session);
   }, [role, session, loadWorkspace, localMode]);
 
   useEffect(() => {
-    if (!session || !supabase) return;
-    const channel = supabase
-      .channel(`goshop-marketplace-${session.user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "shopping_requests" },
-        () => {
-          void loadWorkspace(session);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "quotes" },
-        () => {
-          void loadWorkspace(session);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "orders" },
-        () => {
-          void loadWorkspace(session);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "order_events" },
-        () => {
-          void loadWorkspace(session);
-        },
-      )
-      .subscribe();
-    return () => {
-      void supabase?.removeChannel(channel);
-    };
+    if (!session || !apiConfigured) return;
+    const interval = window.setInterval(() => void loadWorkspace(session), 20_000);
+    return () => window.clearInterval(interval);
   }, [session, loadWorkspace]);
 
   const liveStatus = useMemo(
@@ -667,42 +656,133 @@ export default function useNayaApp() {
 
   async function handleAuth(e: FormEvent) {
     e.preventDefault();
-    if (!isConfigured) {
-      setError("GoShop account services are not connected yet. Add the Supabase project URL and publishable key first.");
-      return;
-    }
     if (!firebaseConfigured || !firebaseAuth) {
       setError("Firebase is not configured for this GoShop app yet.");
       return;
     }
     setBusy(true);
     setError("");
+    const requestedRole: Role = pathname === "/admin/login" ? "admin" : signInRole;
+    if (requestedRole === "vendor" && !signInBusinessName.trim()) {
+      setBusy(false);
+      setError("Enter the registered business name for this vendor account.");
+      return;
+    }
+    loginWorkspaceIntent.current = {
+      role: requestedRole,
+      businessName: signInBusinessName,
+    };
     try {
-      await signInWithEmailAndPassword(firebaseAuth, authEmail.trim(), authPassword);
-      setSignupNotice("");
+      const credential = await signInWithEmailAndPassword(
+        firebaseAuth,
+        authEmail.trim(),
+        authPassword,
+      );
+      if (credential.user.emailVerified) setSignupNotice("");
     } catch (error) {
-      setError(firebaseErrorMessage(error));
+      loginWorkspaceIntent.current = null;
+      const code =
+        typeof error === "object" && error && "code" in error
+          ? String(error.code)
+          : "";
+      if (code === "auth/user-not-found") {
+        setError(pathname === "/admin/login"
+          ? "No GoShop admin account was found for that email."
+          : "No GoShop account was found for that email. Choose an account type to create one.");
+        setAuthPassword("");
+        if (pathname !== "/admin/login") {
+          setSignupRole(signInRole);
+          router.push("/signup");
+        }
+      } else {
+        setError(firebaseErrorMessage(error));
+      }
       setBusy(false);
     }
   }
 
   async function handleGoogleAuth() {
-    if (!isConfigured) {
-      setError("GoShop account services are not connected yet. Add the Supabase project URL and publishable key first.");
-      return;
-    }
     if (!firebaseConfigured || !firebaseAuth) {
       setError("Firebase is not configured for this GoShop app yet.");
       return;
     }
+    if (pathname === "/admin/login") {
+      setError("Admin access uses the dedicated email and password sign-in.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    if (signInRole === "vendor" && !signInBusinessName.trim()) {
+      setBusy(false);
+      setError("Enter the registered business name for this vendor account.");
+      return;
+    }
+    loginWorkspaceIntent.current = {
+      role: signInRole,
+      businessName: signInBusinessName,
+    };
+    try {
+      const credential = await signInWithPopup(
+        firebaseAuth,
+        new GoogleAuthProvider(),
+      );
+      if (credential.user.emailVerified) setSignupNotice("");
+    } catch (error) {
+      loginWorkspaceIntent.current = null;
+      setBusy(false);
+      setError(error instanceof Error ? error.message : firebaseErrorMessage(error));
+    }
+  }
+
+  async function loadMoreAdminAccounts() {
+    if (!adminAccountsNextPageToken) return;
     setBusy(true);
     setError("");
     try {
-      await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
-      setSignupNotice("");
+      const page = await apiRequest<{
+        users: AdminAccount[];
+        nextPageToken: string | null;
+      }>(`/v1/admin/accounts?pageToken=${encodeURIComponent(adminAccountsNextPageToken)}`);
+      setAdminAccounts((current) => [...current, ...(page.users ?? [])]);
+      setAdminAccountsNextPageToken(page.nextPageToken ?? null);
     } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not load more accounts.");
+    } finally {
       setBusy(false);
-      setError(firebaseErrorMessage(error));
+    }
+  }
+
+  async function setAdminAccountDisabled(account: AdminAccount) {
+    const disabled = !account.disabled;
+    const action = disabled ? "disable" : "restore access to";
+    if (!window.confirm(`Are you sure you want to ${action} ${account.email ?? account.uid}?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await apiRequest(`/v1/admin/accounts/${encodeURIComponent(account.uid)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ disabled }),
+      });
+      setAdminAccounts((current) => current.map((item) => item.uid === account.uid ? { ...item, disabled } : item));
+      setFeedbackToast(disabled ? "Account access disabled." : "Account access restored.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not update this account.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeAdminAccountSessions(account: AdminAccount) {
+    if (!window.confirm(`Revoke refresh sessions for ${account.email ?? account.uid}?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await apiRequest(`/v1/admin/accounts/${encodeURIComponent(account.uid)}/revoke-sessions`, { method: "POST" });
+      setFeedbackToast("Sessions revoked. The account will need to sign in again.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not revoke this account's sessions.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -752,10 +832,6 @@ export default function useNayaApp() {
   }
 
   async function createAccount(draft: SignupDraft) {
-    if (!isConfigured) {
-      setError("GoShop account services are not connected yet. Add the Supabase project URL and publishable key before creating an account.");
-      return;
-    }
     if (!firebaseConfigured || !firebaseAuth) {
       setError("Firebase is not configured for this GoShop app yet.");
       return;
@@ -770,6 +846,7 @@ export default function useNayaApp() {
         ? {
             role: draft.role,
             householdName: draft.householdName,
+            address: draft.address,
             serviceArea: draft.serviceArea,
             familySize: draft.familySize,
           }
@@ -785,24 +862,46 @@ export default function useNayaApp() {
       SIGNUP_DRAFT_KEY,
       JSON.stringify({ email: draft.email, onboarding }),
     );
+    signupInProgress.current = true;
     try {
       const credential = await createUserWithEmailAndPassword(
         firebaseAuth,
         draft.email.trim(),
         draft.password,
       );
-      await updateProfile(credential.user, { displayName: fullName });
-      setSignupNotice("Account created. Opening your GoShop workspace…");
+      try {
+        await updateProfile(credential.user, { displayName: fullName });
+      } catch {
+        // The saved onboarding draft still supplies the profile name at sign-in.
+      }
+      let verificationMessage = `Account created. Verify the link we sent to ${draft.email.trim()}, then sign in.`;
+      try {
+        await sendEmailVerification(
+          credential.user,
+          emailVerificationSettings(),
+        );
+      } catch {
+        verificationMessage =
+          "Account created, but we could not send the verification email. Sign in to request a fresh link.";
+      }
+      await firebaseSignOut(firebaseAuth);
+      signupInProgress.current = false;
+      setAuthEmail(draft.email.trim());
+      setAuthPassword("");
+      setSignupNotice(verificationMessage);
+      setBusy(false);
+      router.replace("/login");
     } catch (error) {
+      signupInProgress.current = false;
       localStorage.removeItem(SIGNUP_DRAFT_KEY);
-      setError(firebaseErrorMessage(error));
+      setError(error instanceof Error ? error.message : firebaseErrorMessage(error));
       setBusy(false);
     }
   }
 
   async function createHousehold(e: FormEvent) {
     e.preventDefault();
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       db.household = {
         name: householdName,
@@ -815,27 +914,24 @@ export default function useNayaApp() {
       setLoading(false);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: createError } = await supabase.rpc("create_household", {
-      p_name: householdName,
-      p_address: address,
-      p_service_area: householdServiceArea,
-      p_family_size: Number(familySize),
-    });
-    setBusy(false);
-    if (createError) setError(createError.message);
-    else if (session) {
+    try {
+      await apiRequest("/v1/households", { method: "POST", body: JSON.stringify({ name: householdName, address, serviceArea: householdServiceArea, familySize: Number(familySize) }) });
       setSetupState("ready");
-      await loadWorkspace(session);
+      setFeedbackToast("Your household workspace is ready.");
+      if (session) await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not create your household.");
+    } finally {
+      setBusy(false);
     }
   }
 
   async function registerVendor(e: FormEvent) {
     e.preventDefault();
     if (!session) return;
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       db.vendors.push({
         agent_id: crypto.randomUUID(),
@@ -851,37 +947,22 @@ export default function useNayaApp() {
       setVendorName(businessName);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({ full_name: vendorContactName, phone: vendorPhone })
-      .eq("user_id", session.user.id);
-    if (profileError) {
-      setBusy(false);
-      setError(profileError.message);
-      return;
-    }
-    const { error: insertError } = await supabase
-      .from("agent_profiles")
-      .insert({
-        user_id: session.user.id,
-        business_name: businessName,
-        agent_type: vendorCategory,
-        service_area: serviceArea,
-        verification_status: "pending",
-      });
-    setBusy(false);
-    if (insertError) setError(insertError.message);
-    else {
+    try {
+      await apiRequest("/v1/vendors/application", { method: "POST", body: JSON.stringify({ contactName: vendorContactName, phone: vendorPhone, businessName, agentType: vendorCategory, serviceArea }) });
       setSetupState("pending-vendor");
+      setFeedbackToast("Your vendor application was submitted for review.");
       await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not submit your vendor application.");
+    } finally {
+      setBusy(false);
     }
   }
 
   async function interpretList() {
-    if (!supabase && localMode) {
+    if (localMode) {
       const lines = listText
         .split(/[\n,]+/)
         .map((line) => line.trim())
@@ -901,29 +982,26 @@ export default function useNayaApp() {
       );
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setAiMessage("");
-    const { data, error: invokeError } = await supabase.functions.invoke(
-      "interpret-shopping-list",
-      { body: { text: listText } },
-    );
-    setBusy(false);
-    if (invokeError) {
+    try {
+      const data = await apiRequest<{ items?: ParsedItem[]; note?: string }>("/v1/intelligence/interpret-list", { method: "POST", body: JSON.stringify({ text: listText }) });
+      const items = (data?.items ?? []) as ParsedItem[];
+      setParsedItems(items);
+      setAiMessage(data?.note ?? "Review each item before sending your request.");
+    } catch (error) {
       setAiMessage(
-        `AI could not interpret this list: ${invokeError.message}. You can still add items manually.`,
+        `AI could not interpret this list: ${error instanceof Error ? error.message : "service unavailable"}. You can still add items manually.`,
       );
-      return;
+    } finally {
+      setBusy(false);
     }
-    const items = (data?.items ?? []) as ParsedItem[];
-    setParsedItems(items);
-    setAiMessage(data?.note ?? "Review each item before sending your request.");
   }
 
   async function submitRequest(e: FormEvent) {
     e.preventDefault();
     if (!session || parsedItems.length === 0) return;
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       if (!db.household) {
         setError("Set up your household before creating a request.");
@@ -956,33 +1034,30 @@ export default function useNayaApp() {
       await loadWorkspace(session);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: requestError } = await supabase.rpc(
-      "create_shopping_request",
-      {
-        p_title:
+    try {
+      await apiRequest("/v1/shopping/requests", { method: "POST", body: JSON.stringify({
+        title:
           parsedItems
             .slice(0, 3)
             .map((i) => i.item_name)
             .join(", ") +
           (parsedItems.length > 3 ? ` +${parsedItems.length - 3} items` : ""),
-        p_budget_limit: budget ? Number(budget) : null,
-        p_raw_input: listText,
-        p_ai_parse_note: aiMessage,
-        p_items: parsedItems.map((item) => ({
+        budgetLimit: budget ? Number(budget) : null,
+        rawInput: listText,
+        aiParseNote: aiMessage || null,
+        items: parsedItems.map((item) => ({
           item_name: item.item_name,
           quantity: item.quantity,
           unit: item.unit,
           preferred_brand: item.preferred_brand ?? null,
           substitution_allowed: item.substitution_allowed ?? false,
         })),
-      },
-    );
-    if (requestError) {
+      }) });
+    } catch (error) {
       setBusy(false);
-      setError(requestError.message);
+      setError(error instanceof Error ? error.message : "Could not send your shopping request.");
       return;
     }
     setComposerOpen(false);
@@ -990,13 +1065,14 @@ export default function useNayaApp() {
     setParsedItems([]);
     setBudget("");
     setBusy(false);
+    setFeedbackToast("Your shopping request was sent to local vendors.");
     await loadWorkspace(session);
   }
 
   async function submitQuote(e: FormEvent) {
     e.preventDefault();
     if (!session || !selectedRequest) return;
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       const vendor = db.vendors.find(
         (item) => item.user_id === session.user.id,
@@ -1059,35 +1135,36 @@ export default function useNayaApp() {
       await loadWorkspace(session);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: quoteError } = await supabase.rpc("submit_quote", {
-      p_request_id: selectedRequest.request_id,
-      p_items: (selectedRequest.request_items ?? []).map((item) => ({
-        request_item_id: item.request_item_id,
-        unit_price: Number(quoteLinePrices[item.request_item_id] || 0),
-        availability: quoteUnavailable[item.request_item_id]
-          ? "unavailable"
-          : "available",
-      })),
-      p_eta_minutes: Number(quoteEta),
-      p_note: quoteMessage.trim() || null,
-    });
-    setBusy(false);
-    if (quoteError) setError(quoteError.message);
-    else {
+    try {
+      await apiRequest(`/v1/shopping/quotes/${selectedRequest.request_id}`, { method: "POST", body: JSON.stringify({
+        items: (selectedRequest.request_items ?? []).map((item) => ({
+          request_item_id: item.request_item_id,
+          unit_price: Number(quoteLinePrices[item.request_item_id] || 0),
+          availability: quoteUnavailable[item.request_item_id]
+            ? "unavailable"
+            : "available",
+        })),
+      etaMinutes: Number(quoteEta),
+      note: quoteMessage.trim() || null,
+    }) });
       setSelectedRequest(null);
       setQuoteLinePrices({});
       setQuoteUnavailable({});
       setQuoteEta("");
       setQuoteMessage("");
+      setFeedbackToast("Your quote has been sent to the household.");
       await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not submit your quote.");
+    } finally {
+      setBusy(false);
     }
   }
 
   async function acceptQuote(quoteId: string) {
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       const quote = db.quotes.find((item) => item.quote_id === quoteId);
       if (!quote) {
@@ -1152,15 +1229,15 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: acceptError } = await supabase.rpc("accept_quote", {
-      p_quote_id: quoteId,
-    });
-    setBusy(false);
-    if (acceptError) setError(acceptError.message);
-    else if (session) await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/shopping/quotes/${quoteId}/accept`, { method: "POST" });
+      setFeedbackToast("Quote accepted. Choose a payment method to continue.");
+      if (session) await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not accept this quote.");
+    } finally { setBusy(false); }
   }
 
   async function rejectQuote(quoteId: string, reason: string) {
@@ -1170,7 +1247,7 @@ export default function useNayaApp() {
       return;
     }
     setError("");
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       const quote = db.quotes.find((item) => item.quote_id === quoteId);
       const request = quote && db.requests.find(
@@ -1196,20 +1273,19 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
-    const { error: rejectionError } = await supabase.rpc("reject_quote", {
-      p_quote_id: quoteId,
-      p_reason: cleanReason,
-    });
-    setBusy(false);
-    if (rejectionError) setError(rejectionError.message);
-    else if (session) await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/shopping/quotes/${quoteId}/reject`, { method: "POST", body: JSON.stringify({ reason: cleanReason }) });
+      setFeedbackToast("Quote declined.");
+      if (session) await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not reject this quote.");
+    } finally { setBusy(false); }
   }
 
   async function selectPaymentMethod(orderId: string, method: OrderPaymentMethod) {
     setError("");
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       const order = db.orders.find((item) => item.order_id === orderId);
       if (!order || order.status !== "awaiting_payment") {
@@ -1221,19 +1297,18 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
-    const { error: paymentMethodError } = await supabase.rpc(
-      "select_order_payment_method",
-      { p_order_id: orderId, p_method: method },
-    );
-    setBusy(false);
-    if (paymentMethodError) setError(paymentMethodError.message);
-    else if (session) await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/orders/${orderId}/payment-method`, { method: "PATCH", body: JSON.stringify({ method }) });
+      setFeedbackToast("Your payment preference was saved.");
+      if (session) await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not select this payment method.");
+    } finally { setBusy(false); }
   }
 
   async function updateOrderStatus(orderId: string, nextStatus: string) {
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       const order = db.orders.find((item) => item.order_id === orderId);
       if (!order) return;
@@ -1250,17 +1325,15 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: updateError } = await supabase.rpc("vendor_update_order", {
-      p_order_id: orderId,
-      p_status: nextStatus,
-      p_note: null,
-    });
-    setBusy(false);
-    if (updateError) setError(updateError.message);
-    else if (session) await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/orders/${orderId}/status`, { method: "PATCH", body: JSON.stringify({ status: nextStatus, note: null }) });
+      setFeedbackToast("Order status updated.");
+      if (session) await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not update this order.");
+    } finally { setBusy(false); }
   }
 
   async function requestBasketChange(
@@ -1269,7 +1342,7 @@ export default function useNayaApp() {
     reason: string,
   ) {
     if (!session) return;
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       const order = db.orders.find((item) => item.order_id === orderId);
       if (
@@ -1327,25 +1400,20 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: changeError } = await supabase.rpc(
-      "vendor_request_basket_change",
-      {
-        p_order_id: orderId,
-        p_items: items,
-        p_reason: reason.trim(),
-      },
-    );
-    setBusy(false);
-    if (changeError) setError(changeError.message);
-    else await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/orders/${orderId}/basket-changes`, { method: "POST", body: JSON.stringify({ items, reason: reason.trim() }) });
+      setFeedbackToast("Your basket change is waiting for household review.");
+      await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not request this basket change.");
+    } finally { setBusy(false); }
   }
 
   async function decideBasketChange(changeId: string, approve: boolean) {
     if (!session) return;
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       const order = db.orders.find((item) =>
         item.order_basket_changes?.some(
@@ -1387,23 +1455,19 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: decisionError } = await supabase.rpc(
-      "household_decide_basket_change",
-      {
-        p_change_id: changeId,
-        p_approve: approve,
-      },
-    );
-    setBusy(false);
-    if (decisionError) setError(decisionError.message);
-    else await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/basket-changes/${changeId}`, { method: "PATCH", body: JSON.stringify({ approve }) });
+      setFeedbackToast(approve ? "Basket change approved." : "Basket change declined.");
+      await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not record your decision.");
+    } finally { setBusy(false); }
   }
 
   async function confirmDelivery(orderId: string, issue?: string) {
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       const order = db.orders.find((item) => item.order_id === orderId);
       if (!order) return;
@@ -1441,20 +1505,19 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: confirmError } = await supabase.rpc(
-      "household_confirm_delivery",
-      { p_order_id: orderId, p_issue: issue ?? null },
-    );
-    setBusy(false);
-    if (confirmError) setError(confirmError.message);
-    else if (session) await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/orders/${orderId}/confirm-delivery`, { method: "POST", body: JSON.stringify({ issue: issue ?? null }) });
+      setFeedbackToast(issue ? "Your delivery issue was reported." : "Delivery confirmed. Thank you.");
+      if (session) await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not confirm delivery.");
+    } finally { setBusy(false); }
   }
 
   async function verifyVendor(agentId: string, nextStatus: string) {
-    if (!supabase && localMode) {
+    if (localMode) {
       const db = readLocalStore();
       db.vendors = db.vendors.map((vendor) =>
         vendor.agent_id === agentId
@@ -1465,20 +1528,19 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: verifyError } = await supabase.rpc("admin_verify_vendor", {
-      p_agent_id: agentId,
-      p_status: nextStatus,
-    });
-    setBusy(false);
-    if (verifyError) setError(verifyError.message);
-    else if (session) await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/admin/vendors/${agentId}/verification`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) });
+      setFeedbackToast("Vendor verification was updated.");
+      if (session) await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not update vendor verification.");
+    } finally { setBusy(false); }
   }
 
   async function resolveDispute(disputeId: string) {
-    if (!supabase && localMode) {
+    if (localMode) {
       const resolution = window.prompt("Resolution note for the local preview");
       if (!resolution?.trim()) return;
       const db = readLocalStore();
@@ -1495,21 +1557,21 @@ export default function useNayaApp() {
       await loadWorkspace(localSession);
       return;
     }
-    if (!supabase) return;
     const resolution = window.prompt("Resolution note for the audit trail");
     if (!resolution?.trim()) return;
     setBusy(true);
     setError("");
-    const { error: resolveError } = await supabase.rpc(
-      "admin_resolve_dispute",
-      { p_dispute_id: disputeId, p_resolution: resolution.trim() },
-    );
-    setBusy(false);
-    if (resolveError) setError(resolveError.message);
-    else if (session) await loadWorkspace(session);
+    try {
+      await apiRequest(`/v1/admin/disputes/${disputeId}/resolve`, { method: "POST", body: JSON.stringify({ resolution: resolution.trim() }) });
+      setFeedbackToast("Dispute resolution was recorded.");
+      if (session) await loadWorkspace(session);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not resolve this dispute.");
+    } finally { setBusy(false); }
   }
 
   async function signOut() {
+    const returnPath = role === "admin" ? "/admin/login" : "/login";
     localStorage.removeItem(localPreviewKey);
     setIsAdmin(false);
     if (firebaseAuth) {
@@ -1524,12 +1586,11 @@ export default function useNayaApp() {
     setRequests([]);
     setQuotes([]);
     setOrders([]);
-    goTo("/login");
+    goTo(returnPath);
   }
 
   return {
-    isConfigured,
-    accountsConfigured: isConfigured && firebaseConfigured,
+    isConfigured: apiConfigured,
     localMode,
     session,
     pathname,
@@ -1538,6 +1599,7 @@ export default function useNayaApp() {
     tab,
     setTab,
     loading,
+    workspaceEntryLoading,
     requests,
     quotes,
     vendorName,
@@ -1546,11 +1608,15 @@ export default function useNayaApp() {
     orders,
     adminVendors,
     adminDisputes,
+    adminAccounts,
+    adminAccountsNextPageToken,
     isAdmin,
     hasHousehold,
     hasVendorProfile,
     error,
     setError,
+    feedbackToast,
+    setFeedbackToast,
     busy,
     composerOpen,
     setComposerOpen,
@@ -1574,6 +1640,10 @@ export default function useNayaApp() {
     setAuthEmail,
     authPassword,
     setAuthPassword,
+    signInRole,
+    setSignInRole,
+    signInBusinessName,
+    setSignInBusinessName,
     signupNotice,
     passwordRecovery,
     businessName,
@@ -1623,6 +1693,9 @@ export default function useNayaApp() {
     confirmDelivery,
     verifyVendor,
     resolveDispute,
+    loadMoreAdminAccounts,
+    setAdminAccountDisabled,
+    revokeAdminAccountSessions,
     signOut,
     openMarketRequest,
   };

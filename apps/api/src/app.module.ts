@@ -15,6 +15,8 @@ import { HouseholdModule } from "./modules/household/household.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { IntelligenceModule } from "./modules/intelligence/intelligence.module";
 import { AnalyticsModule } from "./modules/analytics/analytics.module";
+import { WorkspaceOperationsModule } from "./modules/workspace/workspace-operations.module";
+import { AdminAccountsModule } from "./modules/auth/admin-accounts.module";
 
 @Module({
   imports: [
@@ -25,6 +27,7 @@ import { AnalyticsModule } from "./modules/analytics/analytics.module";
     SupabaseModule,
     HealthModule,
     AuthModule,
+    AdminAccountsModule,
     IdentityModule,
     CommerceModule,
     FulfillmentModule,
@@ -36,6 +39,7 @@ import { AnalyticsModule } from "./modules/analytics/analytics.module";
     NotificationsModule,
     IntelligenceModule,
     AnalyticsModule,
+    WorkspaceOperationsModule,
   ],
 })
 export class AppModule {}

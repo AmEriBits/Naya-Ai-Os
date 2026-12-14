@@ -1,10 +1,12 @@
-import type { Quote, ShoppingRequest } from "@/app/lib/supabase";
+import type { Quote, ShoppingRequest } from "@/app/lib/workspace-types";
 
 export type Role = "household" | "vendor" | "admin";
 export type AppSession = {
   user: {
     id: string;
     email: string | null;
+    displayName?: string | null;
+    photoURL?: string | null;
     user_metadata?: Record<string, any>;
   };
 };

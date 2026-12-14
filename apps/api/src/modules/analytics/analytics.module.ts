@@ -1,6 +1,7 @@
 import { Controller, Get, Module, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { FirebaseAuthGuard } from "../auth/firebase-auth.guard";
+import { AuthModule } from "../auth/auth.module";
 import { SupabaseService } from "../database/supabase.module";
 import type { FirebasePrincipal } from "../database/supabase.module";
 
@@ -20,5 +21,5 @@ export class AnalyticsController {
   }
 }
 
-@Module({ controllers: [AnalyticsController] })
+@Module({ imports: [AuthModule], controllers: [AnalyticsController] })
 export class AnalyticsModule {}

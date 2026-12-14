@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, LoaderCircle, ShieldCheck } from "lucide-react";
 import useAcceptInvite from "@/app/hooks/useAcceptInvite";
 import GoShopBrand from "@/components/ui/goshop-brand";
+import PasswordField from "./password-field";
 
 export default function AcceptInviteScreen() {
   const invite = useAcceptInvite();
@@ -53,10 +54,8 @@ export default function AcceptInviteScreen() {
               <label className="field-label" htmlFor="invite-password">
                 New password
               </label>
-              <input
-                className="text-input"
+              <PasswordField
                 id="invite-password"
-                type="password"
                 autoComplete="new-password"
                 minLength={8}
                 value={invite.password}
@@ -67,10 +66,8 @@ export default function AcceptInviteScreen() {
               <label className="field-label" htmlFor="invite-confirm-password">
                 Confirm password
               </label>
-              <input
-                className="text-input"
+              <PasswordField
                 id="invite-confirm-password"
-                type="password"
                 autoComplete="new-password"
                 minLength={8}
                 value={invite.confirmPassword}

@@ -12,7 +12,7 @@ function renderSignup(
       error=""
       onSubmit={vi.fn()}
       defaultRole="household"
-      workspaceConfigured
+      initialEmail=""
       {...options}
     />,
   );
@@ -42,11 +42,11 @@ describe("signup screen", () => {
     expect(html).not.toContain('id="signup-household-name"');
   });
 
-  it("prevents account creation when the workspace is not configured", () => {
-    const html = renderSignup({ workspaceConfigured: false });
+  it("allows Firebase account creation without a Supabase browser key", () => {
+    const html = renderSignup();
 
-    expect(html).toContain("Account creation is paused");
-    expect(html).toContain('type="submit" disabled=""');
+    expect(html).toContain("Create account");
+    expect(html).not.toContain('type="submit" disabled=""');
   });
 
   it("renders authentication errors for the user", () => {

@@ -21,7 +21,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { money, statusLabel } from "@/app/lib/format";
-import type { Quote, ShoppingRequest } from "@/app/lib/supabase";
+import type { Quote, ShoppingRequest } from "@/app/lib/workspace-types";
 import HouseholdDashboard from "@/components/workspace/household-dashboard";
 
 type Bill = { id: string; name: string; category: string; amount: number; dueDate: string; paid: boolean };
@@ -113,7 +113,7 @@ export default function HouseholdWorkspacePages({
   onVoice: () => void;
   onAccept: (id: string) => void;
   onReject: (id: string, reason: string) => void;
-  onPaymentMethod: (orderId: string, method: import("@/app/lib/supabase").OrderPaymentMethod) => void;
+  onPaymentMethod: (orderId: string, method: import("@/app/lib/workspace-types").OrderPaymentMethod) => void;
   onConfirm: (id: string, issue?: string) => void;
   onBasketDecision: (id: string, approve: boolean) => void;
   busy: boolean;

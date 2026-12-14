@@ -6,6 +6,7 @@ export const envSchema = z.object({
     .default("development"),
   API_PORT: z.coerce.number().int().positive().default(3002),
   FIREBASE_PROJECT_ID: z.string().min(1),
+  GOOGLE_APPLICATION_CREDENTIALS: z.string().optional(),
   SUPABASE_URL: z.string().url(),
   SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),

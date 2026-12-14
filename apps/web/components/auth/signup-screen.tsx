@@ -11,24 +11,26 @@ import {
 
 import type { SignupDraft } from "@/app/types/onboarding";
 import GoShopBrand from "@/components/ui/goshop-brand";
+import PasswordField from "./password-field";
 
 export default function SignupScreen({
   busy,
   error,
   onSubmit,
   defaultRole,
-  workspaceConfigured,
+  initialEmail,
 }: {
   busy: boolean;
   error: string;
   onSubmit: (draft: SignupDraft) => void;
   defaultRole: SignupDraft["role"];
-  workspaceConfigured: boolean;
+  initialEmail: string;
 }) {
   const [role, setRole] = useState<SignupDraft["role"]>(defaultRole);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [householdName, setHouseholdName] = useState("");
+  const [address, setAddress] = useState("");
   const [serviceArea, setServiceArea] = useState("");
   const [familySize, setFamilySize] = useState("4");
   const [contactName, setContactName] = useState("");
@@ -44,6 +46,7 @@ export default function SignupScreen({
         email,
         password,
         householdName,
+        address,
         serviceArea,
         familySize,
       });
@@ -110,13 +113,6 @@ export default function SignupScreen({
               <Store size={17} /> Vendor
             </button>
           </div>
-          {!workspaceConfigured && (
-            <div className="notice notice-error">
-              Account creation is paused until the Supabase publishable key is
-              configured. No partial Firebase account will be created before
-              the real workspace database is connected.
-            </div>
-          )}
           {error && <div className="notice notice-error">{error}</div>}
           <form onSubmit={submit}>
             {role === "household" ? (
@@ -131,6 +127,18 @@ export default function SignupScreen({
                   onChange={(event) => setHouseholdName(event.target.value)}
                   placeholder="e.g. The Adeyemi Home"
                   autoComplete="organization"
+                  required
+                />
+                <label className="field-label" htmlFor="signup-household-address">
+                  Delivery address
+                </label>
+                <textarea
+                  className="note-input"
+                  id="signup-household-address"
+                  value={address}
+                  onChange={(event) => setAddress(event.target.value)}
+                  placeholder="Street and estate"
+                  autoComplete="street-address"
                   required
                 />
                 <label className="field-label" htmlFor="signup-household-area">
@@ -234,13 +242,14 @@ export default function SignupScreen({
               autoComplete="email"
               required
             />
+            <p className="auth-email-hint">
+              We’ll email you a verification link before opening your workspace.
+            </p>
             <label className="field-label" htmlFor="signup-password">
               Password
             </label>
-            <input
-              className="text-input"
+            <PasswordField
               id="signup-password"
-              type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="new-password"
@@ -250,7 +259,7 @@ export default function SignupScreen({
             <button
               className="button button-primary auth-submit"
               type="submit"
-              disabled={busy || !workspaceConfigured}
+              disabled={busy}
             >
               {busy ? <LoaderCircle className="spin" size={16} /> : null}
               Create account <ArrowRight size={16} />

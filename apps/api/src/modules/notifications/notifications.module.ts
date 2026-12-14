@@ -2,6 +2,7 @@ import { Controller, Get, Module, NotFoundException, Param, Patch, Req, UseGuard
 import { z } from "zod";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { FirebaseAuthGuard } from "../auth/firebase-auth.guard";
+import { AuthModule } from "../auth/auth.module";
 import { SupabaseService } from "../database/supabase.module";
 import type { FirebasePrincipal } from "../database/supabase.module";
 
@@ -34,5 +35,5 @@ export class NotificationsController {
   }
 }
 
-@Module({ controllers: [NotificationsController] })
+@Module({ imports: [AuthModule], controllers: [NotificationsController] })
 export class NotificationsModule {}

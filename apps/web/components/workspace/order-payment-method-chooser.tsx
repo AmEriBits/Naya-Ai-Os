@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, CreditCard, Users, Wallet } from "lucide-react";
-import type { OrderPaymentMethod } from "@/app/lib/supabase";
+import type { OrderPaymentMethod } from "@/app/lib/workspace-types";
 
 const options: {
   id: OrderPaymentMethod;

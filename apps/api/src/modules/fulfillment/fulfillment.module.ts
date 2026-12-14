@@ -13,6 +13,7 @@ import { z } from "zod";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { FirebaseAuthGuard } from "../auth/firebase-auth.guard";
+import { AuthModule } from "../auth/auth.module";
 import { SupabaseService } from "../database/supabase.module";
 import type { FirebasePrincipal } from "../database/supabase.module";
 
@@ -101,5 +102,5 @@ export class FulfillmentController {
   }
 }
 
-@Module({ controllers: [FulfillmentController] })
+@Module({ imports: [AuthModule], controllers: [FulfillmentController] })
 export class FulfillmentModule {}
