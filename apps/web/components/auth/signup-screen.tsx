@@ -129,7 +129,10 @@ export default function SignupScreen({
                   autoComplete="organization"
                   required
                 />
-                <label className="field-label" htmlFor="signup-household-address">
+                <label
+                  className="field-label"
+                  htmlFor="signup-household-address"
+                >
                   Delivery address
                 </label>
                 <textarea

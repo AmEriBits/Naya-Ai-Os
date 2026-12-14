@@ -36,7 +36,11 @@ const stories = [
     feature: "Budget-aware meal planning",
     icon: Sparkles,
     visualTitle: "A more considered week",
-    visualLines: ["Household preferences", "Weekly meal plan", "Reviewable shopping list"],
+    visualLines: [
+      "Household preferences",
+      "Weekly meal plan",
+      "Reviewable shopping list",
+    ],
     visualNote: "A roadmap feature—not live yet.",
   },
   {
@@ -49,7 +53,11 @@ const stories = [
     feature: "Predictive shopping · Price insights",
     icon: TrendingUp,
     visualTitle: "Household memory",
-    visualLines: ["Learn recurring needs", "Notice price patterns", "Suggest—not purchase"],
+    visualLines: [
+      "Learn recurring needs",
+      "Notice price patterns",
+      "Suggest—not purchase",
+    ],
     visualNote: "Suggestions stay in your hands.",
   },
   {
@@ -62,7 +70,11 @@ const stories = [
     feature: "Family reminders · Concierge roadmap",
     icon: CalendarDays,
     visualTitle: "A home timeline",
-    visualLines: ["Family dates", "Household reminders", "Trusted service requests"],
+    visualLines: [
+      "Family dates",
+      "Household reminders",
+      "Trusted service requests",
+    ],
     visualNote: "Planned for a later GoShop release.",
   },
 ];
@@ -113,13 +125,17 @@ export default function LandingHouseholdStories() {
         onFocus={() => setPaused(true)}
         onBlur={(event) => {
           const nextTarget = event.relatedTarget;
-          if (!(nextTarget instanceof Node && event.currentTarget.contains(nextTarget)))
+          if (!(
+            nextTarget instanceof Node &&
+            event.currentTarget.contains(nextTarget)
+          ))
             setPaused(false);
         }}
       >
         <div className="household-stories-stage" aria-live="off">
           {stories.map((story, index) => {
-            const offset = (index - activeIndex + stories.length) % stories.length;
+            const offset =
+              (index - activeIndex + stories.length) % stories.length;
             const position =
               offset === 0
                 ? "active"
@@ -220,8 +236,8 @@ export default function LandingHouseholdStories() {
           </button>
         </div>
         <p className="household-stories-caption">
-          Scenarios show GoShop’s current workflow and planned roadmap;
-          they do not represent actual customer results.
+          Scenarios show GoShop’s current workflow and planned roadmap; they do
+          not represent actual customer results.
         </p>
       </div>
     </section>

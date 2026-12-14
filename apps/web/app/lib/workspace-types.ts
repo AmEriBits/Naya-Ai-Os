@@ -14,9 +14,7 @@ export type ShoppingRequest = {
 };
 
 export type OrderPaymentMethod =
-  | "goshop_pay_now"
-  | "goshop_flex_month_end"
-  | "goshop_group_buying";
+  "goshop_pay_now" | "goshop_flex_month_end" | "goshop_group_buying";
 
 export type AdminAccount = {
   uid: string;

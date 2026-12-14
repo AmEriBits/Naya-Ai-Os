@@ -42,7 +42,9 @@ export class CreditController {
   @Get("eligibility")
   async eligibility(@Req() req: AuthRequest) {
     await this.supabase.bootstrapProfile(req.user);
-    const decision = await this.supabase.request<Record<string, unknown> | Record<string, unknown>[]>("rpc/check_credit_eligibility", req.user, { method: "POST", body: "{}" });
+    const decision = await this.supabase.request<
+      Record<string, unknown> | Record<string, unknown>[]
+    >("rpc/check_credit_eligibility", req.user, { method: "POST", body: "{}" });
     const row = Array.isArray(decision) ? decision[0] : decision;
     const factors = (row?.factors ?? {}) as Record<string, unknown>;
     return {
@@ -51,16 +53,27 @@ export class CreditController {
       factors,
       decidedAt: row?.decided_at,
       expiresAt: row?.expires_at,
-      decisionNotice: "This is an account status check, not a credit approval or offer.",
+      decisionNotice:
+        "This is an account status check, not a credit approval or offer.",
     };
   }
 
   @Get("account")
   async account(@Req() req: AuthRequest) {
     await this.supabase.bootstrapProfile(req.user);
-    const rows = await this.supabase.request<Record<string, unknown>[]>("credit_accounts?select=credit_account_id,status,credit_limit,outstanding_balance,currency,approved_at&limit=1", req.user);
+    const rows = await this.supabase.request<Record<string, unknown>[]>(
+      "credit_accounts?select=credit_account_id,status,credit_limit,outstanding_balance,currency,approved_at&limit=1",
+      req.user,
+    );
     const value = rows[0];
-    if (!value) return { status: "not_open", creditLimit: 0, outstandingBalance: 0, availableAmount: 0, currency: "NGN" };
+    if (!value)
+      return {
+        status: "not_open",
+        creditLimit: 0,
+        outstandingBalance: 0,
+        availableAmount: 0,
+        currency: "NGN",
+      };
     const limit = Number(value.credit_limit ?? 0);
     const outstanding = Number(value.outstanding_balance ?? 0);
     return { ...value, availableAmount: Math.max(0, limit - outstanding) };
@@ -68,21 +81,52 @@ export class CreditController {
 
   @Post("applications")
   @HttpCode(202)
-  async apply(@Body(new ZodValidationPipe(applicationSchema)) body: z.infer<typeof applicationSchema>, @Req() req: AuthRequest) {
+  async apply(
+    @Body(new ZodValidationPipe(applicationSchema))
+    body: z.infer<typeof applicationSchema>,
+    @Req() req: AuthRequest,
+  ) {
     const userId = await this.supabase.bootstrapProfile(req.user);
     const [kyc, employment] = await Promise.all([
-      this.supabase.request<{ status: string }[]>("kyc_submissions?select=status&order=submitted_at.desc&limit=1", req.user),
-      this.supabase.request<{ employment_verification_id: string; status: string }[]>("employment_verifications?select=employment_verification_id,status&order=submitted_at.desc&limit=1", req.user),
+      this.supabase.request<{ status: string }[]>(
+        "kyc_submissions?select=status&order=submitted_at.desc&limit=1",
+        req.user,
+      ),
+      this.supabase.request<
+        { employment_verification_id: string; status: string }[]
+      >(
+        "employment_verifications?select=employment_verification_id,status&order=submitted_at.desc&limit=1",
+        req.user,
+      ),
     ]);
-    if (kyc[0]?.status !== "verified" || employment[0]?.status !== "verified" || employment[0].employment_verification_id !== body.employmentVerificationId) {
-      throw new ForbiddenException("Complete KYC and employment verification before applying for GoShop Flex");
+    if (
+      kyc[0]?.status !== "verified" ||
+      employment[0]?.status !== "verified" ||
+      employment[0].employment_verification_id !== body.employmentVerificationId
+    ) {
+      throw new ForbiddenException(
+        "Complete KYC and employment verification before applying for GoShop Flex",
+      );
     }
-    const rows = await this.supabase.request<Record<string, unknown>[]>("credit_applications?select=credit_application_id,status,requested_amount,currency,repayment_period_days,created_at", req.user, {
-      method: "POST",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ user_id: userId, employment_verification_id: body.employmentVerificationId, requested_amount: body.requestedAmount, repayment_period_days: body.repaymentPeriodDays }),
-    });
-    return { ...rows[0], decisionNotice: "Application received for review. Submission does not guarantee credit approval." };
+    const rows = await this.supabase.request<Record<string, unknown>[]>(
+      "credit_applications?select=credit_application_id,status,requested_amount,currency,repayment_period_days,created_at",
+      req.user,
+      {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          user_id: userId,
+          employment_verification_id: body.employmentVerificationId,
+          requested_amount: body.requestedAmount,
+          repayment_period_days: body.repaymentPeriodDays,
+        }),
+      },
+    );
+    return {
+      ...rows[0],
+      decisionNotice:
+        "Application received for review. Submission does not guarantee credit approval.",
+    };
   }
 }
 
@@ -95,7 +139,10 @@ class LoansController {
   @Get()
   async list(@Req() req: AuthRequest) {
     await this.supabase.bootstrapProfile(req.user);
-    return this.supabase.request("loans?select=loan_id,principal_amount,outstanding_amount,currency,status,disbursed_at,due_at&order=due_at.asc", req.user);
+    return this.supabase.request(
+      "loans?select=loan_id,principal_amount,outstanding_amount,currency,status,disbursed_at,due_at&order=due_at.asc",
+      req.user,
+    );
   }
 }
 
@@ -108,7 +155,10 @@ class RepaymentsController {
   @Get()
   async list(@Req() req: AuthRequest) {
     await this.supabase.bootstrapProfile(req.user);
-    return this.supabase.request("repayments?select=repayment_id,loan_id,amount,currency,status,due_at,paid_at,provider_reference,repayment_transactions(repayment_transaction_id,provider,provider_reference,amount,currency,status,occurred_at,settled_at)&order=due_at.asc", req.user);
+    return this.supabase.request(
+      "repayments?select=repayment_id,loan_id,amount,currency,status,due_at,paid_at,provider_reference,repayment_transactions(repayment_transaction_id,provider,provider_reference,amount,currency,status,occurred_at,settled_at)&order=due_at.asc",
+      req.user,
+    );
   }
 }
 
@@ -120,17 +170,51 @@ class RepaymentMandatesController {
   constructor(private readonly supabase: SupabaseService) {}
   @Post()
   @HttpCode(202)
-  async create(@Headers("idempotency-key") idempotencyKey: string | undefined, @Body(new ZodValidationPipe(mandateSchema)) body: z.infer<typeof mandateSchema>, @Req() req: AuthRequest) {
-    if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) throw new BadRequestException("An Idempotency-Key header of 8 to 128 characters is required");
+  async create(
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Body(new ZodValidationPipe(mandateSchema))
+    body: z.infer<typeof mandateSchema>,
+    @Req() req: AuthRequest,
+  ) {
+    if (
+      !idempotencyKey ||
+      idempotencyKey.length < 8 ||
+      idempotencyKey.length > 128
+    )
+      throw new BadRequestException(
+        "An Idempotency-Key header of 8 to 128 characters is required",
+      );
     const userId = await this.supabase.bootstrapProfile(req.user);
-    const rows = await this.supabase.request<Record<string, unknown>[]>("repayment_mandates?select=repayment_mandate_id,status,provider,created_at", req.user, {
-      method: "POST",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ user_id: userId, account_name: body.accountName, account_number_masked: body.accountNumberMasked, bank_code: body.bankCode, consented_at: new Date().toISOString(), idempotency_key: idempotencyKey }),
-    });
-    return { ...rows[0], note: "Mandate request recorded; provider activation is pending integration." };
+    const rows = await this.supabase.request<Record<string, unknown>[]>(
+      "repayment_mandates?select=repayment_mandate_id,status,provider,created_at",
+      req.user,
+      {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          user_id: userId,
+          account_name: body.accountName,
+          account_number_masked: body.accountNumberMasked,
+          bank_code: body.bankCode,
+          consented_at: new Date().toISOString(),
+          idempotency_key: idempotencyKey,
+        }),
+      },
+    );
+    return {
+      ...rows[0],
+      note: "Mandate request recorded; provider activation is pending integration.",
+    };
   }
 }
 
-@Module({ imports: [AuthModule], controllers: [CreditController, LoansController, RepaymentsController, RepaymentMandatesController] })
+@Module({
+  imports: [AuthModule],
+  controllers: [
+    CreditController,
+    LoansController,
+    RepaymentsController,
+    RepaymentMandatesController,
+  ],
+})
 export class CreditModule {}

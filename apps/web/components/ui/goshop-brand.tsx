@@ -13,7 +13,9 @@ export default function GoShopBrand({
         transparent && tone === "dark" ? " is-on-dark" : ""
       }${compact ? " goshop-brand-compact" : ""}`}
     >
-      {compact && <source media="(max-width: 850px)" srcSet="/brands/goshop-icon.png" />}
+      {compact && (
+        <source media="(max-width: 850px)" srcSet="/brands/goshop-icon.png" />
+      )}
       <img
         src={
           transparent

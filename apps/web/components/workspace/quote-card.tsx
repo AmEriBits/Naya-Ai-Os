@@ -63,12 +63,9 @@ export default function QuoteCard({
   const hasExpiry = Number.isFinite(expiryTimestamp);
   const isExpired = hasExpiry && now !== null && expiryTimestamp <= now;
   const expiryTime =
-    quote.expires_at && hasExpiry
-      ? formatNigeriaTime(quote.expires_at)
-      : null;
-  const remainingMs = hasExpiry && now !== null
-    ? Math.max(0, expiryTimestamp - now)
-    : 0;
+    quote.expires_at && hasExpiry ? formatNigeriaTime(quote.expires_at) : null;
+  const remainingMs =
+    hasExpiry && now !== null ? Math.max(0, expiryTimestamp - now) : 0;
   const hoursRemaining = Math.floor(remainingMs / 3_600_000);
   const minutesRemaining = Math.floor((remainingMs % 3_600_000) / 60_000);
   const secondsRemaining = Math.floor((remainingMs % 60_000) / 1_000);

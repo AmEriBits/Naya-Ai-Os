@@ -62,7 +62,8 @@ export default function LandingNav({
       );
       const point = document.elementFromPoint(window.innerWidth / 2, sampleY);
       const section = point?.closest<HTMLElement>("main > section");
-      if (!section || !root.contains(section) || section === lastSection) return;
+      if (!section || !root.contains(section) || section === lastSection)
+        return;
       lastSection = section;
 
       const sectionClass = Array.from(section.classList).find(
@@ -71,7 +72,8 @@ export default function LandingNav({
       const computedSurface = getComputedStyle(section).backgroundColor;
       const surface =
         section.dataset.navSurface ||
-        (computedSurface !== "rgba(0, 0, 0, 0)" && computedSurface !== "transparent"
+        (computedSurface !== "rgba(0, 0, 0, 0)" &&
+        computedSurface !== "transparent"
           ? computedSurface
           : sectionClass
             ? gradientSurfaces[sectionClass]
@@ -81,7 +83,10 @@ export default function LandingNav({
             .slice(1)
             .match(/.{2}/g)
             ?.map((value) => parseInt(value, 16))
-        : surface.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+        : surface
+            .match(/[\d.]+/g)
+            ?.slice(0, 3)
+            .map(Number);
       const luminance = rgb
         ? (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000
         : 245;
@@ -116,7 +121,9 @@ export default function LandingNav({
       data-follow-sections={followSections ? "true" : undefined}
       style={
         followSections
-          ? ({ "--nav-section-surface": sectionAppearance.surface } as CSSProperties)
+          ? ({
+              "--nav-section-surface": sectionAppearance.surface,
+            } as CSSProperties)
           : undefined
       }
     >

@@ -117,7 +117,8 @@ export default function LandingWalkthrough() {
             </h2>
             <p>
               See the intended path from a grocery request to a vendor quote.
-              Follow the order from your quote choice to selecting a payment method.
+              Follow the order from your quote choice to selecting a payment
+              method.
             </p>
             <button
               className="landing-walkthrough-play"
@@ -129,9 +130,7 @@ export default function LandingWalkthrough() {
               </span>{" "}
               Play the GoShop walkthrough <ArrowRight size={16} />
             </button>
-            <small>
-              Illustrative preview · Pay now, Flex, or Group buying
-            </small>
+            <small>Illustrative preview · Pay now, Flex, or Group buying</small>
           </div>
           <button
             className="landing-walkthrough-preview"

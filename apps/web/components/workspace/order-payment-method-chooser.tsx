@@ -41,13 +41,22 @@ export default function OrderPaymentMethodChooser({
   onSelect: (orderId: string, method: OrderPaymentMethod) => void;
 }) {
   return (
-    <section className="order-payment-methods" aria-label="Choose a payment method">
+    <section
+      className="order-payment-methods"
+      aria-label="Choose a payment method"
+    >
       <div className="order-payment-heading">
         <div>
           <span className="eyebrow">PAYMENT OPTIONS</span>
-          <strong>{selected ? "Your selected method" : "How would you like to pay?"}</strong>
+          <strong>
+            {selected ? "Your selected method" : "How would you like to pay?"}
+          </strong>
         </div>
-        {selected && <span className="order-payment-saved"><Check size={13} /> Saved</span>}
+        {selected && (
+          <span className="order-payment-saved">
+            <Check size={13} /> Saved
+          </span>
+        )}
       </div>
       <div className="order-payment-options">
         {options.map(({ id, title, detail, icon: Icon }) => (
@@ -59,17 +68,26 @@ export default function OrderPaymentMethodChooser({
             disabled={busy}
             onClick={() => onSelect(orderId, id)}
           >
-            <span className="order-payment-option-icon"><Icon size={17} /></span>
-            <span className="order-payment-option-copy"><strong>{title}</strong><small>{detail}</small></span>
-            {selected === id && <Check className="order-payment-option-check" size={16} />}
+            <span className="order-payment-option-icon">
+              <Icon size={17} />
+            </span>
+            <span className="order-payment-option-copy">
+              <strong>{title}</strong>
+              <small>{detail}</small>
+            </span>
+            {selected === id && (
+              <Check className="order-payment-option-check" size={16} />
+            )}
           </button>
         ))}
       </div>
       <p className="order-payment-note">
-        Your choice is saved for this order. Payment must be confirmed before shopping starts.
+        Your choice is saved for this order. Payment must be confirmed before
+        shopping starts.
       </p>
       <small className="order-payment-eligibility">
-        Flex / Pay Month End depends on eligibility. Group buying depends on an available group.
+        Flex / Pay Month End depends on eligibility. Group buying depends on an
+        available group.
       </small>
     </section>
   );

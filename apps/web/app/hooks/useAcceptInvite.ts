@@ -23,7 +23,9 @@ export default function useAcceptInvite() {
     }
     const code = new URLSearchParams(window.location.search).get("oobCode");
     if (!code) {
-      setError("This invitation link is invalid or expired. Ask your GoShop operator to send a new one.");
+      setError(
+        "This invitation link is invalid or expired. Ask your GoShop operator to send a new one.",
+      );
       setStatus("invalid");
       return;
     }
@@ -37,16 +39,22 @@ export default function useAcceptInvite() {
       })
       .catch(() => {
         if (!active) return;
-        setError("This invitation link is invalid or expired. Ask your GoShop operator to send a new one.");
+        setError(
+          "This invitation link is invalid or expired. Ask your GoShop operator to send a new one.",
+        );
         setStatus("invalid");
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function setInvitePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!firebaseAuth || !actionCode) {
-      setError("This invitation link is invalid or expired. Ask your GoShop operator to send a new one.");
+      setError(
+        "This invitation link is invalid or expired. Ask your GoShop operator to send a new one.",
+      );
       setStatus("invalid");
       return;
     }
@@ -64,7 +72,11 @@ export default function useAcceptInvite() {
     try {
       await confirmPasswordReset(firebaseAuth, actionCode, password);
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : "Password could not be set.");
+      setError(
+        updateError instanceof Error
+          ? updateError.message
+          : "Password could not be set.",
+      );
       setStatus("ready");
       return;
     }

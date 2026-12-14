@@ -79,7 +79,8 @@ export default function LandingPage({
       }
     };
     reduceMotion.addEventListener("change", pauseForReducedMotion);
-    return () => reduceMotion.removeEventListener("change", pauseForReducedMotion);
+    return () =>
+      reduceMotion.removeEventListener("change", pauseForReducedMotion);
   }, []);
 
   const toggleHeroVideo = () => {
@@ -121,29 +122,48 @@ export default function LandingPage({
               onPlay={() => setHeroVideoPlaying(true)}
               onPause={() => setHeroVideoPlaying(false)}
             >
-              <source src="/videos/goshop-household-walkthrough.mp4" type="video/mp4" />
+              <source
+                src="/videos/goshop-household-walkthrough.mp4"
+                type="video/mp4"
+              />
             </video>
-            <div className={`landing-hero-story${heroVideoPlaying ? " is-playing" : " is-paused"}${heroVideoReady ? " has-video" : ""}`}>
+            <div
+              className={`landing-hero-story${heroVideoPlaying ? " is-playing" : " is-paused"}${heroVideoReady ? " has-video" : ""}`}
+            >
               <div className="landing-story-orbit" />
               <article className="landing-story-scene scene-payday">
-                <span>01 · PAYDAY</span><strong>Income received</strong><small>Set a grocery budget for the week</small>
+                <span>01 · PAYDAY</span>
+                <strong>Income received</strong>
+                <small>Set a grocery budget for the week</small>
               </article>
               <article className="landing-story-scene scene-plan">
-                <span>02 · HOUSEHOLD AI</span><strong>Plan around real life</strong><small>Meals, preferences, and budget in one place</small>
+                <span>02 · HOUSEHOLD AI</span>
+                <strong>Plan around real life</strong>
+                <small>Meals, preferences, and budget in one place</small>
               </article>
               <article className="landing-story-scene scene-list">
-                <span>03 · SHOPPING LIST</span><strong>Review what home needs</strong><small>Rice · tomatoes · eggs · cooking oil</small>
+                <span>03 · SHOPPING LIST</span>
+                <strong>Review what home needs</strong>
+                <small>Rice · tomatoes · eggs · cooking oil</small>
               </article>
               <article className="landing-story-scene scene-vendors">
-                <span>04 · LOCAL VENDORS</span><strong>Compare itemized quotes</strong><small>Price · availability · delivery estimate</small>
+                <span>04 · LOCAL VENDORS</span>
+                <strong>Compare itemized quotes</strong>
+                <small>Price · availability · delivery estimate</small>
               </article>
               <article className="landing-story-scene scene-payment">
-                <span>05 · YOUR CHOICE</span><strong>Choose how to pay</strong><small>Pay now · eligible Flex · Group buying</small>
+                <span>05 · YOUR CHOICE</span>
+                <strong>Choose how to pay</strong>
+                <small>Pay now · eligible Flex · Group buying</small>
               </article>
               <article className="landing-story-scene scene-delivery">
-                <span>06 · FROM SHOP TO DOOR</span><strong>Follow the order home</strong><small>Updates from accepted quote to delivery</small>
+                <span>06 · FROM SHOP TO DOOR</span>
+                <strong>Follow the order home</strong>
+                <small>Updates from accepted quote to delivery</small>
               </article>
-              <div className="landing-story-caption">Illustrative GoShop household walkthrough</div>
+              <div className="landing-story-caption">
+                Illustrative GoShop household walkthrough
+              </div>
             </div>
             <div className="landing-hero-video-shade" />
           </div>
@@ -219,7 +239,11 @@ export default function LandingPage({
             className="landing-hero-video-toggle"
             type="button"
             onClick={toggleHeroVideo}
-            aria-label={heroVideoPlaying ? "Pause background walkthrough" : "Play background walkthrough"}
+            aria-label={
+              heroVideoPlaying
+                ? "Pause background walkthrough"
+                : "Play background walkthrough"
+            }
             title={heroVideoPlaying ? "Pause walkthrough" : "Play walkthrough"}
           >
             {heroVideoPlaying ? <Pause size={13} /> : <Play size={13} />}
@@ -235,8 +259,8 @@ export default function LandingPage({
               to a clear quote.
             </h2>
             <p>
-              Compare itemized grocery quotes, then choose Pay now, GoShop
-              Flex / Pay Month End, or GoShop Group buying.
+              Compare itemized grocery quotes, then choose Pay now, GoShop Flex
+              / Pay Month End, or GoShop Group buying.
             </p>
           </div>
           <div className="landing-steps">
@@ -319,8 +343,7 @@ export default function LandingPage({
               <CreditCard size={20} />
               <h3>Pay with Easy</h3>
               <p>
-                Choose the payment option that fits your household and
-                purchase.
+                Choose the payment option that fits your household and purchase.
               </p>
               <ul className="workflow-payment-options">
                 <li>GoShop Pay now</li>
@@ -342,8 +365,8 @@ export default function LandingPage({
             </h2>
             <p>
               After choosing a vendor, select GoShop Pay now, GoShop Flex / Pay
-              Month End, or GoShop Group buying. Your order progresses after
-              the selected payment method is confirmed.
+              Month End, or GoShop Group buying. Your order progresses after the
+              selected payment method is confirmed.
             </p>
             <ul>
               <li>

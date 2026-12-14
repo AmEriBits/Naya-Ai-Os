@@ -28,7 +28,9 @@ export class FirebaseClaimsService {
       this.assertLocalCredentialsAvailable();
       await this.adminAuth().listUsers(1);
     } catch (error) {
-      this.logger.error(`Firebase Admin readiness check failed: ${this.describeError(error)}`);
+      this.logger.error(
+        `Firebase Admin readiness check failed: ${this.describeError(error)}`,
+      );
       throw new ServiceUnavailableException(
         "Firebase Admin credentials are missing or cannot manage users. Configure GOOGLE_APPLICATION_CREDENTIALS on the API server before signing in.",
       );
@@ -46,7 +48,9 @@ export class FirebaseClaimsService {
         role: "authenticated",
       });
     } catch (error) {
-      this.logger.error(`Firebase custom-claim update failed: ${this.describeError(error)}`);
+      this.logger.error(
+        `Firebase custom-claim update failed: ${this.describeError(error)}`,
+      );
       throw new ServiceUnavailableException(
         "Firebase Admin could not update this account's role claim. Check the API server log for the Firebase error code.",
       );
@@ -89,7 +93,8 @@ export class FirebaseClaimsService {
   private describeError(error: unknown) {
     if (!error || typeof error !== "object") return String(error);
     const details = error as { code?: unknown; message?: unknown };
-    const code = typeof details.code === "string" ? details.code : "unknown-code";
+    const code =
+      typeof details.code === "string" ? details.code : "unknown-code";
     const message =
       typeof details.message === "string" ? details.message : "unknown error";
     return `${code}: ${message}`;

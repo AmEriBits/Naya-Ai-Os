@@ -9,7 +9,12 @@ import { AdminGuard } from "./admin.guard";
 @Module({
   imports: [ConfigModule],
   controllers: [AuthController],
-  providers: [AuthService, FirebaseAuthGuard, FirebaseClaimsService, AdminGuard],
+  providers: [
+    AuthService,
+    FirebaseAuthGuard,
+    FirebaseClaimsService,
+    AdminGuard,
+  ],
   exports: [FirebaseAuthGuard, FirebaseClaimsService, AdminGuard],
 })
 export class AuthModule {}

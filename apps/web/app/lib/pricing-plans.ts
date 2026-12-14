@@ -1,4 +1,5 @@
-export type PricingFeatureStatus = "live" | "planned" | "not-included" | "not-live";
+export type PricingFeatureStatus =
+  "live" | "planned" | "not-included" | "not-live";
 
 export type PricingPlan = {
   id: string;
@@ -69,7 +70,8 @@ export const pricingPlans: PricingPlan[] = [
     proposedFlexCeiling: "Up to ₦75,000 / month",
     tagline: "A more proactive household, with useful intelligence behind it.",
     teaserFeature: "Predictive shopping and price intelligence.",
-    audience: "For busy families who want to plan ahead and make informed choices.",
+    audience:
+      "For busy families who want to plan ahead and make informed choices.",
     badge: "Most popular",
     popular: true,
     liveFeatures: [
@@ -98,7 +100,8 @@ export const pricingPlans: PricingPlan[] = [
     proposedFlexCeiling: "Up to ₦150,000 / month",
     tagline: "Your vision of an AI chief of staff for the home.",
     teaserFeature: "A more personal AI for the whole household.",
-    audience: "For households coordinating many people, plans, and responsibilities.",
+    audience:
+      "For households coordinating many people, plans, and responsibilities.",
     badge: "Full household vision",
     liveFeatures: [
       "The current request-and-quote workflow from GoShop Household Pro.",
@@ -127,7 +130,12 @@ export const pricingComparison = [
       {
         feature: "Proposed monthly plan ceiling*",
         values: ["not-included", "planned", "planned", "planned"],
-        customValues: ["Not included", "Up to ₦25,000", "Up to ₦75,000", "Up to ₦150,000"],
+        customValues: [
+          "Not included",
+          "Up to ₦25,000",
+          "Up to ₦75,000",
+          "Up to ₦150,000",
+        ],
       },
       {
         feature: "Personal credit assessment and approval",
@@ -220,5 +228,9 @@ export const pricingComparison = [
   },
 ] satisfies {
   title: string;
-  rows: { feature: string; values: PricingFeatureStatus[]; customValues?: string[] }[];
+  rows: {
+    feature: string;
+    values: PricingFeatureStatus[];
+    customValues?: string[];
+  }[];
 }[];

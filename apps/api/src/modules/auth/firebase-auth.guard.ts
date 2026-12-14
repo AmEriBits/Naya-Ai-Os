@@ -44,7 +44,9 @@ export class FirebaseAuthGuard implements CanActivate {
       return true;
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
-      throw new UnauthorizedException("Invalid, expired, or revoked Firebase session");
+      throw new UnauthorizedException(
+        "Invalid, expired, or revoked Firebase session",
+      );
     }
   }
 }

@@ -50,8 +50,8 @@ export default function LandingFooter({ onStart }: { onStart: () => void }) {
         </div>
         <div className="landing-site-footer-bottom">
           <span>
-            © {new Date().getFullYear()} GoShop. Made for the everyday rhythms of
-            home.
+            © {new Date().getFullYear()} GoShop. Made for the everyday rhythms
+            of home.
           </span>
           <a
             href="#top"

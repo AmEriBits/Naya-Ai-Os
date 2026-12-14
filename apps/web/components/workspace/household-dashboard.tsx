@@ -59,7 +59,10 @@ export default function HouseholdDashboard({
   onVoice: () => void;
   onAccept: (id: string) => void;
   onReject: (id: string, reason: string) => void;
-  onPaymentMethod: (orderId: string, method: import("@/app/lib/workspace-types").OrderPaymentMethod) => void;
+  onPaymentMethod: (
+    orderId: string,
+    method: import("@/app/lib/workspace-types").OrderPaymentMethod,
+  ) => void;
   onConfirm: (id: string, issue?: string) => void;
   onBasketDecision: (id: string, approve: boolean) => void;
   busy: boolean;
@@ -313,8 +316,8 @@ export default function HouseholdDashboard({
             <span className="eyebrow">HOUSEHOLD ANALYTICS</span>
             <h3>Insights are not available yet</h3>
             <p>
-              Spending and delivery analytics update as orders are confirmed
-              and move through fulfilment.
+              Spending and delivery analytics update as orders are confirmed and
+              move through fulfilment.
             </p>
           </div>
         </div>
@@ -469,7 +472,9 @@ export default function HouseholdDashboard({
                   <div>
                     <h4>{request.title}</h4>
                     {request.budget_limit ? (
-                      <span>Optional budget: {money(request.budget_limit)}</span>
+                      <span>
+                        Optional budget: {money(request.budget_limit)}
+                      </span>
                     ) : null}
                   </div>
                   <span className="quote-comparison-count">
@@ -535,11 +540,12 @@ export default function HouseholdDashboard({
                 resolved: 3,
               };
               const stage = progress[order.status] ?? -1;
-              const displayStatus = order.status === "awaiting_payment"
-                ? order.payment_method
-                  ? "Payment method selected"
-                  : "Choose payment method"
-                : statusLabel[order.status] || order.status;
+              const displayStatus =
+                order.status === "awaiting_payment"
+                  ? order.payment_method
+                    ? "Payment method selected"
+                    : "Choose payment method"
+                  : statusLabel[order.status] || order.status;
               return (
                 <article
                   className="ops-row household-order"

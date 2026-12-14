@@ -46,11 +46,13 @@ export default function NayaApp() {
         startLabel={app.session ? "Open workspace" : "Create an account"}
       />
     );
-  if (
-    app.workspaceEntryLoading
-  )
+  if (app.workspaceEntryLoading)
     return (
-      <main className="workspace-loading-screen" role="status" aria-live="polite">
+      <main
+        className="workspace-loading-screen"
+        role="status"
+        aria-live="polite"
+      >
         <div className="workspace-loading-card">
           <GoShopBrand tone="dark" compact />
           <span className="workspace-loading-icon">
@@ -58,7 +60,9 @@ export default function NayaApp() {
           </span>
           <h1>Getting your GoShop workspace ready</h1>
           <p>Securely loading your workspace and latest activity…</p>
-          <div className="workspace-loading-track"><span /></div>
+          <div className="workspace-loading-track">
+            <span />
+          </div>
         </div>
       </main>
     );
@@ -80,7 +84,11 @@ export default function NayaApp() {
         onSubmit={app.completePasswordReset}
       />
     );
-  if (app.pathname === "/admin/login" || !app.session || app.pathname === "/login")
+  if (
+    app.pathname === "/admin/login" ||
+    !app.session ||
+    app.pathname === "/login"
+  )
     return (
       <AuthScreen
         email={app.authEmail}
@@ -101,22 +109,28 @@ export default function NayaApp() {
         onCreateAccount={app.startSignup}
       />
     );
-  const householdPageCopy: Record<string, { title: string; description: string }> = {
+  const householdPageCopy: Record<
+    string,
+    { title: string; description: string }
+  > = {
     Overview: {
       title: "A little more room to breathe.",
       description: "One thoughtful place for the things that keep home moving.",
     },
     Analytics: {
       title: "Spending and activity",
-      description: "A clear view of confirmed spending, commitments, and shopping activity.",
+      description:
+        "A clear view of confirmed spending, commitments, and shopping activity.",
     },
     "Shopping requests": {
       title: "Shopping requests",
-      description: "Follow each list from draft through vendor quotes and order status.",
+      description:
+        "Follow each list from draft through vendor quotes and order status.",
     },
     "Household budget": {
       title: "Household budget",
-      description: "Set a monthly target and track confirmed spending against it.",
+      description:
+        "Set a monthly target and track confirmed spending against it.",
     },
     "Family calendar": {
       title: "Family calendar",
@@ -141,7 +155,7 @@ export default function NayaApp() {
   };
   const pageTitle =
     app.role === "household"
-      ? householdPageCopy[app.tab]?.title ?? app.tab
+      ? (householdPageCopy[app.tab]?.title ?? app.tab)
       : app.role === "vendor"
         ? app.tab === "Overview"
           ? "Your shop, running smoothly."
@@ -153,7 +167,7 @@ export default function NayaApp() {
             : app.tab;
   const pageDescription =
     app.role === "household"
-      ? householdPageCopy[app.tab]?.description ?? "Household workspace"
+      ? (householdPageCopy[app.tab]?.description ?? "Household workspace")
       : app.role === "vendor"
         ? app.tab === "Overview"
           ? "See real household requests and send a clear, itemized quote."
@@ -171,7 +185,11 @@ export default function NayaApp() {
       localMode={app.localMode}
       liveStatus={app.liveStatus}
       sessionEmail={app.session.user.email ?? ""}
-      sessionName={app.session.user.displayName ?? app.session.user.user_metadata?.full_name ?? ""}
+      sessionName={
+        app.session.user.displayName ??
+        app.session.user.user_metadata?.full_name ??
+        ""
+      }
       sessionAvatarUrl={app.session.user.photoURL ?? ""}
       hasVendorProfile={app.hasVendorProfile}
       tab={app.tab}

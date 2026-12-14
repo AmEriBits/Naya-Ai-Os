@@ -22,7 +22,9 @@ export class AuthController {
   ) {}
 
   @Get("readiness")
-  @ApiOperation({ summary: "Check that Firebase Admin account setup is available" })
+  @ApiOperation({
+    summary: "Check that Firebase Admin account setup is available",
+  })
   async readiness() {
     await this.firebaseClaims.assertReady();
     return { ready: true };

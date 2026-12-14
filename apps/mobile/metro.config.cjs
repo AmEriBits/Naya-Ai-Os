@@ -7,9 +7,7 @@ config.watchFolders = [
   path.resolve(__dirname, "../../packages"),
   path.resolve(__dirname, "../../node_modules"),
   fs.realpathSync(path.resolve(__dirname, "node_modules/expo-router")),
-  fs.realpathSync(
-    path.resolve(__dirname, "node_modules/@expo/metro-runtime"),
-  ),
+  fs.realpathSync(path.resolve(__dirname, "node_modules/@expo/metro-runtime")),
   fs.realpathSync(path.resolve(__dirname, "node_modules/react")),
   fs.realpathSync(path.resolve(__dirname, "node_modules/react-native-web")),
   fs.realpathSync(path.resolve(__dirname, "node_modules/expo-status-bar")),

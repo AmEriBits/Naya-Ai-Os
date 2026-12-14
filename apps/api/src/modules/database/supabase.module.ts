@@ -59,7 +59,9 @@ export class SupabaseService {
         );
       }
       if (response.status === 403) {
-        throw new ForbiddenException("This GoShop resource is not available to this account");
+        throw new ForbiddenException(
+          "This GoShop resource is not available to this account",
+        );
       }
       if (response.status === 400) {
         const message =
@@ -82,17 +84,23 @@ export class SupabaseService {
 
   async privilegedRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (!this.privilegedKey) {
-      throw new BadGatewayException("This server operation is not configured yet");
+      throw new BadGatewayException(
+        "This server operation is not configured yet",
+      );
     }
     const headers = new Headers(init.headers);
     headers.set("apikey", this.privilegedKey);
     // Modern sb_secret_* keys are opaque API keys, not JWTs. Do not also send
     // them as Bearer tokens. Legacy service_role JWT keys work as apikey-only.
     headers.set("Content-Type", "application/json");
-    const response = await fetch(`${this.baseUrl}/rest/v1/${path}`, { ...init, headers });
+    const response = await fetch(`${this.baseUrl}/rest/v1/${path}`, {
+      ...init,
+      headers,
+    });
     const body = await response.text();
     const result = body ? JSON.parse(body) : null;
-    if (!response.ok) throw new BadGatewayException("GoShop data service operation failed");
+    if (!response.ok)
+      throw new BadGatewayException("GoShop data service operation failed");
     return result as T;
   }
 }

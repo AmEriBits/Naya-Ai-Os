@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 
 import {
   Activity,
+  BarChart3,
+  BrainCircuit,
   ArrowUpRight,
   Bell,
   CalendarDays,
@@ -18,6 +20,7 @@ import {
   Leaf,
   LogOut,
   MessageCircle,
+  Megaphone,
   Package,
   Plus,
   ShieldCheck,
@@ -26,7 +29,9 @@ import {
   Store,
   Truck,
   UserRound,
+  Users,
   Wallet,
+  CircleDollarSign,
   X,
 } from "lucide-react";
 import GoShopBrand from "@/components/ui/goshop-brand";
@@ -35,7 +40,12 @@ import type { LucideIcon } from "lucide-react";
 
 import type { Role } from "@/app/types";
 
-type NavItem = { label: string; mobileLabel: string; icon: LucideIcon };
+type NavItem = {
+  label: string;
+  mobileLabel: string;
+  icon: LucideIcon;
+  comingSoon?: boolean;
+};
 
 export default function WorkspaceFrame({
   role,
@@ -84,7 +94,8 @@ export default function WorkspaceFrame({
 }) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
-  const profileName = sessionName.trim() || sessionEmail.split("@")[0] || "GoShop member";
+  const profileName =
+    sessionName.trim() || sessionEmail.split("@")[0] || "GoShop member";
   const avatarInitials = profileName
     .split(/[\s._-]+/)
     .filter(Boolean)
@@ -141,15 +152,59 @@ export default function WorkspaceFrame({
           ]
         : [
             { label: "Overview", mobileLabel: "Home", icon: Home },
-            {
-              label: "Orders & payments",
-              mobileLabel: "Orders",
-              icon: CreditCard,
-            },
             { label: "Vendor review", mobileLabel: "Vendors", icon: Store },
+            { label: "Orders", mobileLabel: "Orders", icon: Truck },
             { label: "Disputes", mobileLabel: "Disputes", icon: ShieldCheck },
+            {
+              label: "Sales",
+              mobileLabel: "Sales",
+              icon: CircleDollarSign,
+              comingSoon: true,
+            },
+            {
+              label: "Analytics",
+              mobileLabel: "Analytics",
+              icon: BarChart3,
+              comingSoon: true,
+            },
+            {
+              label: "Marketing",
+              mobileLabel: "Marketing",
+              icon: Megaphone,
+              comingSoon: true,
+            },
+            { label: "CRM", mobileLabel: "CRM", icon: Users, comingSoon: true },
+            {
+              label: "SaaS plans",
+              mobileLabel: "Plans",
+              icon: Wallet,
+              comingSoon: true,
+            },
+            {
+              label: "AI usage",
+              mobileLabel: "AI usage",
+              icon: BrainCircuit,
+              comingSoon: true,
+            },
+            {
+              label: "Logistics",
+              mobileLabel: "Logistics",
+              icon: Truck,
+              comingSoon: true,
+            },
             { label: "Accounts", mobileLabel: "Accounts", icon: UserRound },
           ];
+  const navGroups =
+    role === "admin"
+      ? [
+          { title: "WORKSPACE", items: nav.slice(0, 1) },
+          { title: "MARKETPLACE", items: nav.slice(1, 4) },
+          { title: "INSIGHTS", items: nav.slice(4, 6) },
+          { title: "GROWTH", items: nav.slice(6, 9) },
+          { title: "OPERATIONS", items: nav.slice(9, 11) },
+          { title: "ACCESS", items: nav.slice(11) },
+        ]
+      : [{ title: "WORKSPACE", items: nav }];
   const pageEyebrow =
     role === "admin"
       ? "PLATFORM OPERATIONS"
@@ -194,26 +249,46 @@ export default function WorkspaceFrame({
             {identity}
           </div>
         </div>
-        <div className="nav-label">WORKSPACE</div>
-        <nav className="side-nav">
-          {nav.map(({ label, mobileLabel, icon: Icon }) => (
-            <button
-              key={label}
-              className={`nav-item ${tab === label ? "active" : ""}`}
-              onClick={() => setTab(label)}
-              aria-label={label}
-              title={label}
+        {navGroups.map((group, groupIndex) => (
+          <section
+            className={groupIndex ? "admin-nav-group" : ""}
+            key={group.title}
+          >
+            <div
+              className={`nav-label ${groupIndex ? "nav-label-spaced" : ""}`}
             >
-              <Icon size={18} strokeWidth={1.8} />
-              <span className="nav-item-label" data-mobile-label={mobileLabel}>
-                {label}
-              </span>
-              {label === "Shopping requests" && outstandingQuotes > 0 && (
-                <b className="nav-count">{outstandingQuotes}</b>
-              )}
-            </button>
-          ))}
-        </nav>
+              {group.title}
+            </div>
+            <nav className="side-nav">
+              {group.items.map((navItem) => {
+                const { label, mobileLabel, icon: Icon, comingSoon } = navItem;
+                return (
+                  <button
+                    key={label}
+                    className={`nav-item ${tab === label ? "active" : ""}`}
+                    onClick={() => setTab(label)}
+                    aria-label={label}
+                    title={comingSoon ? `${label} · Coming soon` : label}
+                  >
+                    <Icon size={18} strokeWidth={1.8} />
+                    <span
+                      className="nav-item-label"
+                      data-mobile-label={mobileLabel}
+                    >
+                      {label}
+                    </span>
+                    {role === "admin" && comingSoon && (
+                      <span className="nav-coming-soon">Coming soon</span>
+                    )}
+                    {label === "Shopping requests" && outstandingQuotes > 0 && (
+                      <b className="nav-count">{outstandingQuotes}</b>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </section>
+        ))}
         {role === "household" && (
           <>
             <div className="nav-label nav-label-spaced">YOUR HOME</div>
@@ -320,7 +395,11 @@ export default function WorkspaceFrame({
                 )}
               </button>
               {profileMenuOpen && (
-                <div className="account-menu" role="menu" aria-label="Profile menu">
+                <div
+                  className="account-menu"
+                  role="menu"
+                  aria-label="Profile menu"
+                >
                   <div className="account-menu-identity">
                     <div className="account-menu-avatar">
                       {sessionAvatarUrl ? (
@@ -337,7 +416,11 @@ export default function WorkspaceFrame({
                   </div>
                   <div className="account-menu-workspace">
                     <span className="account-menu-workspace-mark">
-                      {role === "household" ? "H" : role === "vendor" ? "V" : "G"}
+                      {role === "household"
+                        ? "H"
+                        : role === "vendor"
+                          ? "V"
+                          : "G"}
                     </span>
                     <span>
                       <strong>{workspaceName}</strong>
@@ -386,7 +469,11 @@ export default function WorkspaceFrame({
         </header>
         <div className="content-wrap">
           {busy && (
-            <div className="workspace-progress" role="status" aria-live="polite">
+            <div
+              className="workspace-progress"
+              role="status"
+              aria-live="polite"
+            >
               <LoaderCircle className="spin" size={15} />
               Working on your update…
             </div>
@@ -395,7 +482,11 @@ export default function WorkspaceFrame({
             <div className="goshop-toast" role="status" aria-live="polite">
               <CircleCheck size={18} />
               <span>{toast}</span>
-              <button type="button" onClick={clearToast} aria-label="Dismiss notification">
+              <button
+                type="button"
+                onClick={clearToast}
+                aria-label="Dismiss notification"
+              >
                 <X size={15} />
               </button>
             </div>

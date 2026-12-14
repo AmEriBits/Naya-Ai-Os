@@ -81,21 +81,45 @@ export default function AuthScreen({
       </div>
       <div className="auth-main">
         <div className="auth-form-wrap">
-          <span className="eyebrow">{adminMode ? "RESTRICTED ADMIN ACCESS" : "WELCOME BACK"}</span>
+          <span className="eyebrow">
+            {adminMode ? "RESTRICTED ADMIN ACCESS" : "WELCOME BACK"}
+          </span>
           <h2>{adminMode ? "Admin sign in." : "Good to see you."}</h2>
-          <p>{adminMode ? "Use your GoShop operator account to continue." : "Sign in, or create a household or vendor account."}</p>
-          {!adminMode && <div className="auth-workspace-actions" role="group" aria-label="Choose a workspace">
-            <button type="button" onClick={() => onCreateAccount("household")} disabled={busy}>
-              <span className="auth-workspace-icon"><Home size={19} /></span>
-              <span>Create household account</span>
-              <small>Start a household workspace</small>
-            </button>
-            <button type="button" onClick={() => onCreateAccount("vendor")} disabled={busy}>
-              <span className="auth-workspace-icon"><Store size={19} /></span>
-              <span>Create vendor account</span>
-              <small>Apply to serve local households</small>
-            </button>
-          </div>}
+          <p>
+            {adminMode
+              ? "Use your GoShop operator account to continue."
+              : "Sign in, or create a household or vendor account."}
+          </p>
+          {!adminMode && (
+            <div
+              className="auth-workspace-actions"
+              role="group"
+              aria-label="Choose a workspace"
+            >
+              <button
+                type="button"
+                onClick={() => onCreateAccount("household")}
+                disabled={busy}
+              >
+                <span className="auth-workspace-icon">
+                  <Home size={19} />
+                </span>
+                <span>Create household account</span>
+                <small>Start a household workspace</small>
+              </button>
+              <button
+                type="button"
+                onClick={() => onCreateAccount("vendor")}
+                disabled={busy}
+              >
+                <span className="auth-workspace-icon">
+                  <Store size={19} />
+                </span>
+                <span>Create vendor account</span>
+                <small>Apply to serve local households</small>
+              </button>
+            </div>
+          )}
           {notice && <div className="notice notice-success">{notice}</div>}
           {error && <div className="notice notice-error">{error}</div>}
           {busy && (
@@ -104,38 +128,51 @@ export default function AuthScreen({
               Signing in and preparing your workspace…
             </div>
           )}
-          {!adminMode && <><div className="auth-signin-role-label">Sign in to your</div>
-          <div className="auth-signin-role" role="group" aria-label="Sign in as">
-            <button
-              type="button"
-              className={signInRole === "household" ? "selected" : ""}
-              aria-pressed={signInRole === "household"}
-              onClick={() => setSignInRole("household")}
-              disabled={busy}
-            >
-              <Home size={15} /> Household
-            </button>
-            <button
-              type="button"
-              className={signInRole === "vendor" ? "selected" : ""}
-              aria-pressed={signInRole === "vendor"}
-              onClick={() => setSignInRole("vendor")}
-              disabled={busy}
-            >
-              <Store size={15} /> Vendor
-            </button>
-          </div></>}
+          {!adminMode && (
+            <>
+              <div className="auth-signin-role-label">Sign in to your</div>
+              <div
+                className="auth-signin-role"
+                role="group"
+                aria-label="Sign in as"
+              >
+                <button
+                  type="button"
+                  className={signInRole === "household" ? "selected" : ""}
+                  aria-pressed={signInRole === "household"}
+                  onClick={() => setSignInRole("household")}
+                  disabled={busy}
+                >
+                  <Home size={15} /> Household
+                </button>
+                <button
+                  type="button"
+                  className={signInRole === "vendor" ? "selected" : ""}
+                  aria-pressed={signInRole === "vendor"}
+                  onClick={() => setSignInRole("vendor")}
+                  disabled={busy}
+                >
+                  <Store size={15} /> Vendor
+                </button>
+              </div>
+            </>
+          )}
           <form onSubmit={onSubmit}>
             {!adminMode && signInRole === "vendor" && (
               <>
-                <label className="field-label" htmlFor="auth-vendor-business-name">
+                <label
+                  className="field-label"
+                  htmlFor="auth-vendor-business-name"
+                >
                   Registered business name
                 </label>
                 <input
                   className="text-input"
                   id="auth-vendor-business-name"
                   value={vendorBusinessName}
-                  onChange={(event) => setVendorBusinessName(event.target.value)}
+                  onChange={(event) =>
+                    setVendorBusinessName(event.target.value)
+                  }
                   placeholder="Enter the exact name used at signup"
                   autoComplete="organization"
                   required
@@ -183,19 +220,29 @@ export default function AuthScreen({
               Sign in securely <ArrowRight size={16} />
             </button>
           </form>
-          {!adminMode && <><div className="auth-provider-divider">OR</div>
-          <button
-            className="button button-light auth-google"
-            type="button"
-            onClick={onGoogle}
-            disabled={busy}
-          >
-            <Globe2 size={16} /> Continue with Google
-          </button></>}
-          {!adminMode && <p className="auth-invite-note">
-            New to GoShop? <a href="/signup">Create an account</a>
-          </p>}
-          {adminMode && <p className="auth-invite-note"><a href="/login">Return to GoShop sign in</a></p>}
+          {!adminMode && (
+            <>
+              <div className="auth-provider-divider">OR</div>
+              <button
+                className="button button-light auth-google"
+                type="button"
+                onClick={onGoogle}
+                disabled={busy}
+              >
+                <Globe2 size={16} /> Continue with Google
+              </button>
+            </>
+          )}
+          {!adminMode && (
+            <p className="auth-invite-note">
+              New to GoShop? <a href="/signup">Create an account</a>
+            </p>
+          )}
+          {adminMode && (
+            <p className="auth-invite-note">
+              <a href="/login">Return to GoShop sign in</a>
+            </p>
+          )}
           <div className="auth-security">
             <ShieldCheck size={15} /> Secured by your private GoShop workspace
           </div>

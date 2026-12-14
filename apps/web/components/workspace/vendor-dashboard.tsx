@@ -61,9 +61,7 @@ export default function VendorDashboard({
     <>
       <section className="vendor-welcome">
         <div>
-          <span className="eyebrow">
-            VENDOR WORKSPACE · VERIFIED NETWORK
-          </span>
+          <span className="eyebrow">VENDOR WORKSPACE · VERIFIED NETWORK</span>
           <h2>
             {business ? `Welcome back, ${business}.` : "Welcome to your shop."}
           </h2>
@@ -240,7 +238,8 @@ export default function VendorDashboard({
                     </div>
                     <div className="ops-aside">
                       <span className={`status-pill status-${order.status}`}>
-                        {order.status === "awaiting_payment" && order.payment_method
+                        {order.status === "awaiting_payment" &&
+                        order.payment_method
                           ? "Payment method selected"
                           : statusLabel[order.status] || order.status}
                       </span>
@@ -253,8 +252,7 @@ export default function VendorDashboard({
                           disabled={busy}
                           onClick={() => onStatus(order.order_id, action)}
                         >
-                          {nextLabel[action]}{" "}
-                          <ArrowRight size={14} />
+                          {nextLabel[action]} <ArrowRight size={14} />
                         </button>
                       )}
                       {order.status === "awaiting_payment" && (

@@ -36,9 +36,8 @@ Deno.serve(async (request: Request) => {
   const supabase = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authorization } },
   });
-  const { data: profileId, error: authError } = await supabase.rpc(
-    "current_profile_id",
-  );
+  const { data: profileId, error: authError } =
+    await supabase.rpc("current_profile_id");
   if (authError || typeof profileId !== "string")
     return Response.json(
       { error: "Invalid session" },

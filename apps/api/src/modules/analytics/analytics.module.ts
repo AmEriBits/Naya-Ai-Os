@@ -17,7 +17,10 @@ export class AnalyticsController {
   @Get()
   async getAnalytics(@Req() req: AuthRequest) {
     await this.supabase.bootstrapProfile(req.user);
-    return this.supabase.request("rpc/household_dashboard_summary", req.user, { method: "POST", body: "{}" });
+    return this.supabase.request("rpc/household_dashboard_summary", req.user, {
+      method: "POST",
+      body: "{}",
+    });
   }
 }
 

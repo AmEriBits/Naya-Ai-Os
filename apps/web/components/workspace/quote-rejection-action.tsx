@@ -50,7 +50,9 @@ export default function QuoteRejectionAction({
         >
           <option value="">Choose a reason</option>
           {isExpired && <option value="Quote expired">Quote expired</option>}
-          <option value="Price is over my budget">Price is over my budget</option>
+          <option value="Price is over my budget">
+            Price is over my budget
+          </option>
           <option value="Items unavailable or substitutions not suitable">
             Items unavailable or substitutions not suitable
           </option>
@@ -87,7 +89,9 @@ export default function QuoteRejectionAction({
         <button
           className="button quote-reject-confirm"
           type="submit"
-          disabled={busy || !reason || (reason === "Other" && !otherReason.trim())}
+          disabled={
+            busy || !reason || (reason === "Other" && !otherReason.trim())
+          }
         >
           Pass on vendor
         </button>

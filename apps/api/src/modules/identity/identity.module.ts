@@ -36,10 +36,14 @@ export class IdentityController {
       ),
     ]);
     const [adminFlag] = await Promise.all([
-      this.supabase.request<boolean>("rpc/is_current_user_admin", request.user, {
-        method: "POST",
-        body: "{}",
-      }),
+      this.supabase.request<boolean>(
+        "rpc/is_current_user_admin",
+        request.user,
+        {
+          method: "POST",
+          body: "{}",
+        },
+      ),
     ]);
     return {
       profile: (profiles as unknown[])[0] ?? { user_id: profileId },
@@ -52,9 +56,12 @@ export class IdentityController {
   @Get("workspace")
   @UseGuards(FirebaseAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "Read the caller's authorized workspace dashboard data" })
+  @ApiOperation({
+    summary: "Read the caller's authorized workspace dashboard data",
+  })
   async getWorkspace(
-    @Query("type", new ZodValidationPipe(workspaceSchema)) type: z.infer<typeof workspaceSchema>,
+    @Query("type", new ZodValidationPipe(workspaceSchema))
+    type: z.infer<typeof workspaceSchema>,
     @Req() request: AuthenticatedRequest,
   ) {
     const profileId = await this.supabase.bootstrapProfile(request.user);
@@ -67,13 +74,27 @@ export class IdentityController {
         "agent_profiles?select=agent_id,business_name,agent_type,verification_status,service_area,rating_average,available&limit=10",
         request.user,
       ),
-      this.supabase.request<boolean>("rpc/is_current_user_admin", request.user, {
-        method: "POST",
-        body: "{}",
-      }),
+      this.supabase.request<boolean>(
+        "rpc/is_current_user_admin",
+        request.user,
+        {
+          method: "POST",
+          body: "{}",
+        },
+      ),
     ]);
     if (type === "admin" && !isAdmin) {
-      return { profileId, isAdmin: false, households: [], agent: null, requests: [], quotes: [], orders: [], vendors: [], disputes: [] };
+      return {
+        profileId,
+        isAdmin: false,
+        households: [],
+        agent: null,
+        requests: [],
+        quotes: [],
+        orders: [],
+        vendors: [],
+        disputes: [],
+      };
     }
 
     const household = memberships[0]?.households ?? null;
@@ -91,7 +112,9 @@ export class IdentityController {
       );
       const requestIds = requests.map((row) => row.request_id).filter(Boolean);
       if (requestIds.length) {
-        const ids = requestIds.map((id) => `\"${String(id).replaceAll('"', '')}\"`).join(",");
+        const ids = requestIds
+          .map((id) => `\"${String(id).replaceAll('"', "")}\"`)
+          .join(",");
         quotes = await this.supabase.request<Record<string, any>[]>(
           `quotes?request_id=in.(${ids})&status=eq.submitted&select=quote_id,request_id,total_amount,currency,delivery_estimate,expires_at,status,rejection_reason,agent_profiles(agent_id,business_name,rating_average,service_area),shopping_requests(title),quote_items(item_name,quantity,unit,unit_price,availability,proposed_substitution)&order=created_at.desc`,
           request.user,
@@ -126,7 +149,17 @@ export class IdentityController {
         ),
       ]);
     }
-    return { profileId, isAdmin: Boolean(isAdmin), households: memberships, agent, requests, quotes, orders, vendors, disputes };
+    return {
+      profileId,
+      isAdmin: Boolean(isAdmin),
+      households: memberships,
+      agent,
+      requests,
+      quotes,
+      orders,
+      vendors,
+      disputes,
+    };
   }
 }
 

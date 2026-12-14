@@ -90,7 +90,9 @@ export default function PricingPage({
                 <div className="pricing-flex-limit">
                   <span>PROPOSED FLEX CEILING*</span>
                   <strong>{plan.proposedFlexCeiling}</strong>
-                  <small>Plan sets a maximum; lender approval sets your actual limit.</small>
+                  <small>
+                    Plan sets a maximum; lender approval sets your actual limit.
+                  </small>
                 </div>
                 <div className="pricing-plan-details">
                   <h3>Included in this plan</h3>
@@ -240,7 +242,9 @@ export default function PricingPage({
                             {status === "live" && <Check size={12} />}
                             {status === "not-included" && <Minus size={12} />}
                             {status === "not-live" && <Clock3 size={12} />}
-                            {("customValues" in row ? row.customValues?.[index] : undefined) ?? statusLabel[status]}
+                            {("customValues" in row
+                              ? row.customValues?.[index]
+                              : undefined) ?? statusLabel[status]}
                           </span>
                         </td>
                       ))}
@@ -258,10 +262,10 @@ export default function PricingPage({
             <h2>A plan can set a ceiling, not promise credit.</h2>
             <p>
               The proposed tier ceilings show the most a plan could support.
-              They are not available credit or an approval. Any GoShop Flex / Pay
-              Month End facility would require a separate lender, an individual
-              affordability review, and clear repayment terms. Plan fees,
-              groceries, and delivery remain separate costs.
+              They are not available credit or an approval. Any GoShop Flex /
+              Pay Month End facility would require a separate lender, an
+              individual affordability review, and clear repayment terms. Plan
+              fees, groceries, and delivery remain separate costs.
             </p>
           </div>
           <ul>
@@ -277,10 +281,10 @@ export default function PricingPage({
               <Minus size={16} /> Shopping starts after payment is confirmed;
               plan fees stay separate from basket totals.
             </li>
-              <li>
-                <Minus size={16} /> No plan guarantees credit approval, savings,
-                live market prices, or delivery times.
-              </li>
+            <li>
+              <Minus size={16} /> No plan guarantees credit approval, savings,
+              live market prices, or delivery times.
+            </li>
           </ul>
         </section>
 

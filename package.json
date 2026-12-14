@@ -15,8 +15,8 @@
     "start": "pnpm --filter @naya/web start",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "format": "prettier --write \"apps/*/app/**/*.{ts,tsx,css}\" \"apps/*/components/**/*.{ts,tsx,css}\"",
-    "format:check": "prettier --check \"apps/*/app/**/*.{ts,tsx,css}\" \"apps/*/components/**/*.{ts,tsx,css}\""
+    "format": "prettier --write --ignore-path .gitignore --ignore-path .prettierignore \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,css}\"",
+    "format:check": "prettier --check --ignore-path .gitignore --ignore-path .prettierignore \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,css}\""
   },
   "devDependencies": {
     "prettier": "^3.10.1",
