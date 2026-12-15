@@ -1,0 +1,14 @@
+.git
+.vercel
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/.env
+**/.env.*
+!**/.env.example
+firebase-admin.json
+**/firebase-admin.json
+**/*adminsdk*.json
+**/*service-account*.json
+**/*service_account*.json
